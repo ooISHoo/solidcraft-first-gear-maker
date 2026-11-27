@@ -4,6 +4,28 @@ The plugin is meant to be listed on the SolidCraft Workshop (https://workshop.so
 repository `ooISHoo/solidcraft-first-gear-maker`, under the MIT licence. This note records what is known about the
 Workshop (as of 2026-11-27), what the repository provides for it, and the release steps.
 
+## Status
+
+**Published on 2026-11-27**: https://workshop.solidcraft.io/plugin/ooishoo/first-gear-maker (version 0.1.0, tier
+Unverified), from https://github.com/ooISHoo/solidcraft-first-gear-maker, tag `v0.1.0`, release asset
+`first-gear-maker-0.1.0.zip` (SHA-256 `be0343be5e5f5f34d298166e4fafc645e869901f995cf22a317f62f8def57666`).
+
+What the publication showed:
+
+- Publishing is done by giving the Publish page the repository's URL; the Workshop then reads everything from the
+  repository and its tagged release and runs its checks.
+- All seven automatic checks passed. **`commands:body` is a known permission** (the listing shows "Run body commands"),
+  so deriving the permissions from the prefixes of `runtime.commands` is right for every group this plugin uses.
+- The listing took the summary, category ("Part generators"), tags, licence, "Needs SolidCraft 0.50.0 or newer" and the
+  six files from `solidcraft-workshop.json`. The first image, `doc/workshop/card.png`, is the card in the plugin list and
+  the first gallery picture; the 1680 x 640 `gears.png` was accepted. The Files tab shows each file with its SHA-256.
+- The About tab renders `README.md` with its headings, tables, code blocks and images (the images are those listed in
+  `files`, served by the Workshop). **Relative links to other files are not links there**: `[doc/06](doc/06-...md)` is
+  shown as the text "doc/06 (doc/06-point-and-axis-picking.md)". Absolute URLs (the Releases link) stay links. For the
+  next version, link the notes with absolute GitHub URLs in the README if they should be reachable from the listing.
+- The listing shows the author's Workshop profile (user name and display name), not the copyright line of `LICENSE`.
+- Not tried: installing from the listing with "Open in SolidCraft" or its Download.
+
 ## What is known about the Workshop
 
 Seen on the Workshop's public pages (2026-11-27):
@@ -55,17 +77,16 @@ The publish form's own sample (seen by the author after signing in, 2026-11-27) 
 
 Not verified:
 
-- **The publish form** (https://workshop.solidcraft.io/publish, after signing in with GitHub or Google) has been seen only
-  through the sample above; what else it asks for is not recorded here.
-- Whether every group this plugin lists is a known permission: the sample and the published listings show `sketch`,
-  `solid`, `model`, `inspect`, `timeline` and `view`, but **`commands:body` (from `body.rename`) appears in none of them**.
+- **The publish form** (https://workshop.solidcraft.io/publish, after signing in with GitHub or Google) takes the
+  repository's URL (see Status); what else it offers is not recorded here.
 - **The format of `solidcraft-workshop.json`** has no public specification that could be found; it is inferred from three
   published examples (the Woodwork, Liquid Craft and Code Maker listings and their repositories). The file is at the repository root; `asset` names a
   file attached to the GitHub release of tag `v<version>`, `path` a file in the repository; `description` names the
   Markdown file shown as About (`README.md` or `WORKSHOP.md`; one example omits it).
 - **The permission names.** The examples use `commands:<group>`, which appear to be the prefixes of the commands in the
   manifest's `runtime.commands` (for example `solid.extrude` gives `commands:solid`), plus names such as `files:write`
-  and `clock` for the manifest's permissions. That mapping is an inference.
+  and `clock` for the manifest's permissions. The publication confirmed the mapping for this plugin's seven groups (see
+  Status); the names for manifest permissions such as files and clock were not exercised.
 - Limits on the summary, the number of tags and image sizes are not known. The summary here is kept to 120 characters.
 
 ## What the repository provides
@@ -140,10 +161,10 @@ Then sign in on https://workshop.solidcraft.io/publish and publish from `ooISHoo
 
 ## Open questions
 
-- What the publish form asks for, and whether it reads everything from `solidcraft-workshop.json`.
-- Whether the permission names are right (`commands:<group>` from `runtime.commands` is an inference), and whether a
-  plugin with no manifest permissions should list only the command groups.
 - Whether `generators` is the best category, and the slug of "Mechanical" if that fits better.
-- Limits on the summary length, the number of tags and image sizes; whether `gears.png` (1680 x 640) is accepted as a
-  gallery image.
+- Limits on the summary length, the number of tags and image sizes (120 characters, six tags and images up to
+  1680 x 640 were accepted).
+- How an update is published (a new tag and release, then the Publish page again?) and what the listing shows for older
+  versions.
+- Installing from the listing ("Open in SolidCraft", Download) has not been tried.
 - Whether `--notes-file CHANGELOG.md` should be only the section of the release.
