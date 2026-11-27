@@ -1,0 +1,70 @@
+{
+  "entry": "bevel",
+  "design": "plate.sc",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "mate_teeth": 30,
+    "bore": 6,
+    "position": [
+      {
+        "type": "face",
+        "body": "Body1",
+        "index": 8,
+        "point": [
+          11.0,
+          20.0,
+          3.0
+        ]
+      }
+    ],
+    "flip_axis": true
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Bevel Gear m2 z20",
+        "placement": {
+          "origin": [
+            15,
+            20,
+            5
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 39189.79
+      },
+      "bodies": [
+        {
+          "name": "Body1"
+        },
+        {
+          "name": "Bevel Gear m2 z20",
+          "volume_mm3": 10665.9,
+          "bbox": {
+            "min": [
+              -6.664,
+              -1.664,
+              -8.79
+            ],
+            "max": [
+              36.664,
+              41.664,
+              5
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

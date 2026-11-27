@@ -1,0 +1,27 @@
+{
+  "entry": "spur",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "width": 10,
+    "bore": 0
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pitch_diameter": 40,
+        "tip_diameter": 44,
+        "root_diameter": 35,
+        "undercut": false,
+        "body": "Spur Gear m2 z20"
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 12371.96
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

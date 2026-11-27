@@ -1,0 +1,25 @@
+{
+  "entry": "worm-wheel",
+  "params": {
+    "module": 2,
+    "teeth": 30,
+    "width": 12,
+    "bore": 8
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pitch_diameter": 60,
+        "center_distance": 40,
+        "ratio": 30
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 33051.5
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

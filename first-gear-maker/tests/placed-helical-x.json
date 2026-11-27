@@ -1,0 +1,52 @@
+{
+  "entry": "helical",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "width": 20,
+    "helix_angle": 20,
+    "bore": 0,
+    "axis_default": "x"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Helical Gear m2 z20",
+        "placement": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "name": "Helical Gear m2 z20",
+          "volume_mm3": 28085.84,
+          "bbox": {
+            "min": [
+              0,
+              -23.284,
+              -23.284
+            ],
+            "max": [
+              20,
+              23.284,
+              23.284
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

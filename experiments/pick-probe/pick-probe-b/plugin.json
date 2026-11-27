@@ -1,0 +1,273 @@
+{
+  "id": "pick-probe-b",
+  "name": "Pick Probe B",
+  "version": "0.1.0",
+  "description": "Experiment: can the origin, origin axes, construction axes and vertices be picked too?",
+  "capabilities": [
+    "commands@0.2"
+  ],
+  "min_host_version": "0.50.0",
+  "runtime": {
+    "module": "pick-probe-b.wasm",
+    "commands": [
+      "inspect.measure",
+      "model.edges",
+      "model.faces",
+      "sketch.inspect",
+      "solid.cylinder"
+    ],
+    "entries": [
+      {
+        "name": "place",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "point": {
+              "type": "array",
+              "title": "Position",
+              "description": "Nothing picked: the origin",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "sketch_point",
+                  "edge",
+                  "face",
+                  "vertex",
+                  "construction_point"
+                ]
+              }
+            },
+            "axis": {
+              "type": "array",
+              "title": "Axis",
+              "description": "Nothing picked: the default axis below",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "edge",
+                  "face",
+                  "sketch_curve",
+                  "axis",
+                  "plane"
+                ]
+              }
+            },
+            "axis_default": {
+              "type": "string",
+              "title": "Default axis",
+              "default": "auto",
+              "oneOf": [
+                {
+                  "const": "auto",
+                  "title": "Auto (follow the position pick, else Z)"
+                },
+                {
+                  "const": "x",
+                  "title": "X axis"
+                },
+                {
+                  "const": "y",
+                  "title": "Y axis"
+                },
+                {
+                  "const": "z",
+                  "title": "Z axis"
+                }
+              ]
+            },
+            "flip": {
+              "type": "boolean",
+              "title": "Flip axis",
+              "default": false
+            },
+            "size": {
+              "type": "number",
+              "title": "Marker length",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 1000,
+              "unit": "mm"
+            },
+            "echo": {
+              "type": "boolean",
+              "title": "Show the received picks (does not run)",
+              "default": false
+            }
+          }
+        }
+      },
+      {
+        "name": "place-safe",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "point": {
+              "type": "array",
+              "title": "Position",
+              "description": "Nothing picked: the origin",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "sketch_point",
+                  "edge",
+                  "face"
+                ]
+              }
+            },
+            "axis": {
+              "type": "array",
+              "title": "Axis",
+              "description": "Nothing picked: the default axis below",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "edge",
+                  "face",
+                  "sketch_curve"
+                ]
+              }
+            },
+            "axis_default": {
+              "type": "string",
+              "title": "Default axis",
+              "default": "auto",
+              "oneOf": [
+                {
+                  "const": "auto",
+                  "title": "Auto (follow the position pick, else Z)"
+                },
+                {
+                  "const": "x",
+                  "title": "X axis"
+                },
+                {
+                  "const": "y",
+                  "title": "Y axis"
+                },
+                {
+                  "const": "z",
+                  "title": "Z axis"
+                }
+              ]
+            },
+            "flip": {
+              "type": "boolean",
+              "title": "Flip axis",
+              "default": false
+            },
+            "size": {
+              "type": "number",
+              "title": "Marker length",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 1000,
+              "unit": "mm"
+            },
+            "echo": {
+              "type": "boolean",
+              "title": "Show the received picks (does not run)",
+              "default": false
+            }
+          }
+        }
+      },
+      {
+        "name": "t-axis",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "type": "array",
+              "title": "axis",
+              "description": "Takes this category only",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "axis"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "t-plane",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "type": "array",
+              "title": "plane",
+              "description": "Takes this category only",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "plane"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "t-construction-point",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "type": "array",
+              "title": "construction_point",
+              "description": "Takes this category only",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "construction_point"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "t-vertex",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "type": "array",
+              "title": "vertex",
+              "description": "Takes this category only",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "vertex"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 32,
+      "deadline_ms": 10000
+    }
+  }
+}

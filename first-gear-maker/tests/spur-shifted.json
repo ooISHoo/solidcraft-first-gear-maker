@@ -1,0 +1,26 @@
+{
+  "entry": "spur",
+  "params": {
+    "module": 1,
+    "teeth": 12,
+    "width": 5,
+    "bore": 3,
+    "profile_shift": 0.4,
+    "backlash": 0.05
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "tip_diameter": 14.8,
+        "root_diameter": 10.3
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 579.99
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

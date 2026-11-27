@@ -1,0 +1,28 @@
+{
+  "entry": "spur",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "width": 10,
+    "bore": 10,
+    "keyway": true
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bore_diameter": 10,
+        "keyway": {
+          "width": 3,
+          "hub_depth": 1.4
+        }
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 11542.32
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

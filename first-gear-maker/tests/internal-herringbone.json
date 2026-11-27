@@ -1,0 +1,26 @@
+{
+  "entry": "internal",
+  "params": {
+    "module": 2,
+    "teeth": 40,
+    "width": 10,
+    "rim": 6,
+    "tooth_style": "herringbone",
+    "helix_angle": 15
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "type": "Internal Gear",
+        "helix_angle_deg": 15
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 24170.4
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

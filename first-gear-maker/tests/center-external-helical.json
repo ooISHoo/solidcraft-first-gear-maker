@@ -1,0 +1,26 @@
+{
+  "entry": "center-distance",
+  "params": {
+    "pair": "external",
+    "module": 2,
+    "teeth_1": 20,
+    "teeth_2": 40,
+    "helix_angle": 20
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pair": "external",
+        "center_distance": 63.8507,
+        "standard_center_distance": 63.8507,
+        "working_pressure_angle": 21.1728,
+        "ratio": 2,
+        "text": "Center distance 63.851 mm (standard 63.851 mm), ratio 2:1"
+      }
+    },
+    "model": {
+      "body_count": 0
+    },
+    "tolerance": 0.0002
+  }
+}

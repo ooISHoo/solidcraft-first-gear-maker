@@ -1,0 +1,26 @@
+{
+  "entry": "internal",
+  "params": {
+    "module": 2,
+    "teeth": 40,
+    "width": 10,
+    "rim": 6
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pitch_diameter": 80,
+        "tip_diameter": 76,
+        "root_diameter": 85,
+        "outer_diameter": 97
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 23442.2
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

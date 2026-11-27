@@ -1,0 +1,17 @@
+{
+  "entry": "spur",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "position": [
+      [
+        60,
+        0
+      ]
+    ]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "a coordinate must be three numbers"
+  }
+}

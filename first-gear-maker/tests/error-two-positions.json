@@ -1,0 +1,22 @@
+{
+  "entry": "spur",
+  "design": "plate.sc",
+  "params": {
+    "position": [
+      {
+        "type": "edge",
+        "body": "Body1",
+        "index": 16
+      },
+      {
+        "type": "edge",
+        "body": "Body1",
+        "index": 1
+      }
+    ]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "too many items"
+  }
+}

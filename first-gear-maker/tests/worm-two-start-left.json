@@ -1,0 +1,26 @@
+{
+  "entry": "worm",
+  "params": {
+    "module": 2,
+    "starts": 2,
+    "length": 40,
+    "hand": "left",
+    "bore": 5
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "lead": 12.5664,
+        "hand": "left",
+        "starts": 2
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 11131.7
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

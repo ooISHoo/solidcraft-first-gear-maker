@@ -1,0 +1,24 @@
+{
+  "entry": "center-distance",
+  "params": {
+    "pair": "worm",
+    "module": 2,
+    "diameter_factor": 10,
+    "teeth_2": 30,
+    "starts": 1
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pair": "worm",
+        "center_distance": 40,
+        "ratio": 30,
+        "text": "Center distance 40 mm, ratio 30:1"
+      }
+    },
+    "model": {
+      "body_count": 0
+    },
+    "tolerance": 0.0002
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "entry": "worm",
+  "params": {
+    "module": 2,
+    "starts": 1,
+    "length": 40
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pitch_diameter": 20,
+        "lead": 6.2832,
+        "lead_angle_deg": 5.7106,
+        "hand": "right"
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 11917.1
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

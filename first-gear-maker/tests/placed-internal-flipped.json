@@ -1,0 +1,52 @@
+{
+  "entry": "internal",
+  "params": {
+    "module": 2,
+    "teeth": 40,
+    "width": 10,
+    "rim": 6,
+    "axis_default": "y",
+    "flip_axis": true
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Internal Gear m2 z40",
+        "placement": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            -1,
+            0
+          ]
+        }
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "name": "Internal Gear m2 z40",
+          "volume_mm3": 23442.2,
+          "bbox": {
+            "min": [
+              -48.5,
+              -10,
+              -48.5
+            ],
+            "max": [
+              48.5,
+              0,
+              48.5
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "entry": "spur",
+  "design": "plate.sc",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "width": 10,
+    "bore": 0,
+    "position": [
+      {
+        "type": "edge",
+        "body": "Body1",
+        "index": 16,
+        "point": [
+          33.457,
+          15.397,
+          35.0
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Spur Gear m2 z20",
+        "placement": {
+          "origin": [
+            40,
+            20,
+            35
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 40895.85
+      },
+      "bodies": [
+        {
+          "name": "Body1"
+        },
+        {
+          "name": "Spur Gear m2 z20",
+          "volume_mm3": 12371.96,
+          "bbox": {
+            "min": [
+              18,
+              -2,
+              35
+            ],
+            "max": [
+              62,
+              42,
+              45
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

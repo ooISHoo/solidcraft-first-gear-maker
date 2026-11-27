@@ -1,0 +1,83 @@
+{
+  "id": "pick-probe",
+  "name": "Pick Probe",
+  "version": "0.1.0",
+  "description": "Experiment: puts a marker (a cylinder) at a point and along an axis picked in the viewport.",
+  "capabilities": [
+    "commands@0.2"
+  ],
+  "min_host_version": "0.50.0",
+  "runtime": {
+    "module": "pick-probe.wasm",
+    "commands": [
+      "inspect.measure",
+      "model.edges",
+      "model.faces",
+      "sketch.inspect",
+      "solid.cylinder"
+    ],
+    "entries": [
+      {
+        "name": "place",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "point": {
+              "type": "array",
+              "title": "Position",
+              "description": "Nothing picked: the origin",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "sketch_point",
+                  "edge",
+                  "face"
+                ]
+              }
+            },
+            "axis": {
+              "type": "array",
+              "title": "Axis",
+              "description": "Nothing picked: the default axis below",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "edge",
+                  "face",
+                  "sketch_curve"
+                ]
+              }
+            },
+            "flip": {
+              "type": "boolean",
+              "title": "Flip axis",
+              "default": false
+            },
+            "size": {
+              "type": "number",
+              "title": "Marker length",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 1000,
+              "unit": "mm"
+            },
+            "echo": {
+              "type": "boolean",
+              "title": "Show the received picks (does not run)",
+              "default": false
+            }
+          }
+        }
+      }
+    ],
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 32,
+      "deadline_ms": 10000
+    }
+  }
+}

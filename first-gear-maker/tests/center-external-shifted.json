@@ -1,0 +1,24 @@
+{
+  "entry": "center-distance",
+  "params": {
+    "pair": "external",
+    "module": 3,
+    "teeth_1": 12,
+    "teeth_2": 24,
+    "profile_shift_1": 0.6,
+    "profile_shift_2": 0.36
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "center_distance": 56.4999,
+        "standard_center_distance": 54,
+        "working_pressure_angle": 26.0886
+      }
+    },
+    "model": {
+      "body_count": 0
+    },
+    "tolerance": 0.0002
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "entry": "spur",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "preset": "fast"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "must be one of"
+  }
+}

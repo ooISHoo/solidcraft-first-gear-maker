@@ -1,0 +1,27 @@
+{
+  "entry": "rack",
+  "params": {
+    "module": 2,
+    "teeth": 6,
+    "width": 15,
+    "base_height": 4,
+    "root_fillet": 0
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pitch": 6.2832,
+        "length": 37.6991,
+        "pitch_line_height": 6.5,
+        "total_height": 8.5
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 3607.996
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

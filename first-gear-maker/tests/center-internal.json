@@ -1,0 +1,23 @@
+{
+  "entry": "center-distance",
+  "params": {
+    "pair": "internal",
+    "module": 2,
+    "teeth_1": 20,
+    "teeth_2": 60
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pair": "internal",
+        "center_distance": 40,
+        "ratio": 3,
+        "text": "Center distance 40 mm (standard 40 mm), ratio 3:1"
+      }
+    },
+    "model": {
+      "body_count": 0
+    },
+    "tolerance": 0.0002
+  }
+}

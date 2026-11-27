@@ -1,0 +1,50 @@
+{
+  "entry": "worm",
+  "params": {
+    "module": 2,
+    "starts": 1,
+    "length": 40,
+    "position": [
+      [
+        60,
+        0,
+        5
+      ]
+    ],
+    "axis": [
+      [
+        1,
+        0,
+        1
+      ]
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Worm m2 z1",
+        "placement": {
+          "origin": [
+            60,
+            0,
+            5
+          ],
+          "axis": [
+            0.7071,
+            0,
+            0.7071
+          ],
+          "position_from": "point",
+          "axis_from": "vector"
+        }
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 11917.1
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

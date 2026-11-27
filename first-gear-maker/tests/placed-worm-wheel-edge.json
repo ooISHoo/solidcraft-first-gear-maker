@@ -1,0 +1,70 @@
+{
+  "entry": "worm-wheel",
+  "design": "plate.sc",
+  "params": {
+    "module": 2,
+    "teeth": 30,
+    "width": 12,
+    "bore": 8,
+    "keyway": true,
+    "position": [
+      {
+        "type": "edge",
+        "body": "Body1",
+        "index": 1,
+        "point": [
+          30.0,
+          0.0,
+          10.0
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Worm Wheel m2 z30",
+        "placement": {
+          "origin": [
+            30,
+            0,
+            10
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 61550.36
+      },
+      "bodies": [
+        {
+          "name": "Body1"
+        },
+        {
+          "name": "Worm Wheel m2 z30",
+          "volume_mm3": 33026.47,
+          "bbox": {
+            "min": [
+              30,
+              -32,
+              -21.972
+            ],
+            "max": [
+              42,
+              32,
+              41.972
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

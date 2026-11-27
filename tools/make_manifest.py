@@ -1,0 +1,228 @@
+"""Writes first-gear-maker/plugin.json.
+
+The manifest is generated because its eight dialogs share most of their fields, and because
+SolidCraft refuses a plugin.json over 16 KiB: this script keeps it compact and checks the size.
+
+    python tools/make_manifest.py
+"""
+import json
+import os
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "first-gear-maker", "plugin.json")
+VERSION = "0.1.0"
+DETAIL = "Tooth details"
+PLACE = "Placement"
+
+
+def num(title, default, lo, hi, unit=None, **more):
+    d = {"type": "number", "title": title, "default": default, "minimum": lo, "maximum": hi}
+    if unit:
+        d["unit"] = unit
+    d.update(more)
+    return d
+
+
+def integer(title, default, lo, hi, **more):
+    d = {"type": "integer", "title": title, "default": default, "minimum": lo, "maximum": hi}
+    d.update(more)
+    return d
+
+
+def choice(title, options, **more):
+    d = {"type": "string", "title": title, "default": options[0][0], "oneOf": [{"const": c, "title": t} for c, t in options]}
+    d.update(more)
+    return d
+
+
+def selection(title, description, accept, **more):
+    """A field that takes one shape picked in the viewport. SolidCraft allows only these
+    keywords on such a property (plus a section heading and a help link), and only these
+    categories in `accept`: any other leaves the dialog's Run button off."""
+    d = {"type": "array", "title": title, "description": description, "maxItems": 1,
+         "x-solidcraft-selection": {"version": 1, "accept": accept}}
+    d.update(more)
+    return d
+
+
+# Fields several entries share, by `$ref`. A key beside a `$ref` replaces the definition's own.
+DEFS = {
+    "position": selection("Position", "A sketch point, circular edge, cylindrical face, flat face or straight edge. Nothing picked: the origin",
+                          ["sketch_point", "edge", "face"], **{"x-solidcraft-section": PLACE}),
+    "axis": selection("Axis", "A straight edge, circular edge, cylindrical face, flat face or sketch line. Nothing picked: the default axis",
+                      ["edge", "face", "sketch_curve"]),
+    "axis_default": choice("Default axis", [("auto", "Auto"), ("x", "X axis"), ("y", "Y axis"), ("z", "Z axis")],
+                           description="Auto: the direction of the position pick, else Z"),
+    "flip_axis": {"type": "boolean", "title": "Flip axis", "default": False},
+    "module": num("Module", 2, 0.05, 100, "mm"),
+    # Placed right after the module. The dialog hook (src/presets.rs) fills and greys out the
+    # fields it governs while a recommended option is chosen; "custom" keeps today's behaviour.
+    "preset": choice("Recommended values", [("machining", "Machining (auto)"), ("printing", "3D printing (auto)"),
+                                            ("custom", "Manual")], default="custom"),
+    "diameter_factor": num("Diameter factor q", 10, 4, 40, description="Worm pitch diameter / module"),
+    "teeth": integer("Teeth", 20, 4, 200),
+    "width": num("Face width", 10, 0.1, 5000, "mm"),
+    "bore": num("Bore diameter (0 = none)", 5, 0, 10000, "mm"),
+    "keyway": {"type": "boolean", "title": "Keyway (JIS B 1301)", "default": False},
+    "helix_angle": num("Helix angle", 20, 0.5, 50, "deg"),
+    "hand": choice("Hand", [("right", "Right-hand"), ("left", "Left-hand")]),
+    "pressure_angle": num("Pressure angle", 20, 10, 35, "deg", **{"x-solidcraft-section": DETAIL}),
+    "profile_shift": num("Profile shift coefficient", 0, -1, 1.5),
+    "backlash": num("Backlash (circumferential)", 0, 0, 5, "mm"),
+    "addendum": num("Addendum coefficient", 1, 0.3, 2),
+    "dedendum": num("Dedendum coefficient", 1.25, 0.3, 2.5),
+    "root_fillet": num("Root fillet coefficient", 0.38, 0, 0.6),
+}
+
+
+def ref(name, **more):
+    d = {"$ref": "#/$defs/" + name}
+    d.update(more)
+    return d
+
+
+def schema(icon, fields, title):
+    return {
+        "type": "object",
+        "title": title,
+        "x-solidcraft-field-order": "declared",
+        "x-solidcraft-sections": "collapsible",
+        "x-solidcraft-icon": "icons/%s.svg" % icon,
+        "properties": dict(fields),
+    }
+
+
+def tooth_details(*names):
+    return [(n, ref(n)) for n in names]
+
+
+PLACEMENT = [("position", ref("position")), ("axis", ref("axis")), ("axis_default", ref("axis_default")), ("flip_axis", ref("flip_axis"))]
+RACK_PLACEMENT = [("position", ref("position", title="Position (end of the rack)")), ("axis", ref("axis", title="Tooth direction")),
+                  ("axis_default", ref("axis_default", title="Default tooth direction")), ("flip_axis", ref("flip_axis", title="Flip tooth direction"))]
+CYLINDRICAL_DETAILS = tooth_details("pressure_angle", "profile_shift", "backlash", "addendum", "dedendum", "root_fillet")
+HELIX = [("helix_angle", ref("helix_angle")), ("hand", ref("hand"))]
+BORE = [("bore", ref("bore")), ("keyway", ref("keyway"))]
+STYLE_IS_TWISTED = {"x-solidcraft-visible-when": {"field": "tooth_style", "in": ["helical", "herringbone"]}}
+WORM_PAIR = [
+    ("module", ref("module", title="Axial module")),
+    ("starts", integer("Worm starts", 1, 1, 8)),
+    ("diameter_factor", ref("diameter_factor")),
+]
+WORM_DETAILS = [
+    ("pressure_angle", ref("pressure_angle", title="Pressure angle (axial)", maximum=30, **{"x-solidcraft-section": "Details"})),
+    ("backlash", ref("backlash", title="Backlash (axial)")),
+]
+
+ENTRIES = [
+    ("spur", False, "spur", [("module", ref("module")), ("teeth", ref("teeth")), ("width", ref("width"))] + BORE + PLACEMENT + CYLINDRICAL_DETAILS),
+    ("helical", True, "helical",
+     [("module", ref("module", title="Normal module")), ("teeth", ref("teeth")), ("width", ref("width"))] + HELIX + BORE + PLACEMENT + CYLINDRICAL_DETAILS),
+    ("herringbone", True, "herringbone",
+     [("module", ref("module", title="Normal module")), ("teeth", ref("teeth")), ("width", ref("width", default=20, title="Face width (total)")),
+      ("helix_angle", ref("helix_angle", default=30)), ("hand", ref("hand", title="Hand of the lower half"))] + BORE + PLACEMENT + CYLINDRICAL_DETAILS),
+    ("internal", True, "internal",
+     [("module", ref("module")), ("teeth", ref("teeth", default=40, minimum=12)), ("width", ref("width")),
+      ("rim", num("Rim thickness", 5, 0.2, 5000, "mm", description="From the tooth roots to the outside")),
+      ("tooth_style", choice("Tooth style", [("straight", "Straight"), ("helical", "Helical"), ("herringbone", "Herringbone")])),
+      ("helix_angle", ref("helix_angle", **STYLE_IS_TWISTED)), ("hand", ref("hand", **STYLE_IS_TWISTED))]
+     + PLACEMENT + tooth_details("pressure_angle", "profile_shift", "backlash", "addendum", "dedendum")),
+    ("rack", False, "rack",
+     [("module", ref("module")), ("teeth", ref("teeth", default=10, minimum=1, maximum=500)), ("width", ref("width")),
+      ("base_height", num("Base height", 5, 0.1, 5000, "mm", description="From the tooth roots to the bottom")),
+      ("helix_angle", ref("helix_angle", default=0, minimum=0, title="Helix angle (0 = straight)")), ("hand", ref("hand"))]
+     + RACK_PLACEMENT + tooth_details("pressure_angle", "backlash", "addendum", "dedendum", "root_fillet")),
+    ("bevel", True, "bevel",
+     [("module", ref("module", title="Module (at the large end)")), ("teeth", ref("teeth", minimum=6)),
+      ("mate_teeth", integer("Mating gear teeth", 20, 6, 400)), ("shaft_angle", num("Shaft angle", 90, 30, 150, "deg")),
+      ("width", ref("width", default=0, minimum=0, title="Face width (0 = auto)")),
+      ("back_thickness", num("Back thickness (0 = auto)", 0, 0, 5000, "mm"))] + BORE + PLACEMENT
+     + tooth_details("pressure_angle", "backlash", "addendum", "dedendum")),
+    ("worm", True, "worm",
+     WORM_PAIR + [("length", num("Length", 40, 0.5, 5000, "mm")), ("hand", ref("hand")), ("bore", ref("bore", default=0))] + PLACEMENT + WORM_DETAILS),
+    ("worm-wheel", True, "worm_wheel",
+     WORM_PAIR + [("teeth", ref("teeth", default=30, minimum=8, title="Wheel teeth")), ("width", ref("width", default=12)), ("hand", ref("hand"))]
+     + BORE + PLACEMENT + WORM_DETAILS),
+]
+
+def when_pair(*pairs):
+    return {"x-solidcraft-visible-when": {"field": "pair", "in": list(pairs)}}
+
+
+def output(title, **more):
+    """A result row of the calculator: a string the dialog hook fills in, ignored as input."""
+    d = {"type": "string", "title": title, "default": "", "description": "Output only"}
+    d.update(more)
+    return d
+
+
+# The center distance calculator: a read entry that computes from numbers (src/center.rs).
+# The dialog shows about 26 characters of a field title and 24 of an option title, so titles
+# stay at 24 and 22 at most (doc/09).
+CENTER_FIELDS = [
+    ("pair", choice("Pair", [("external", "Two external gears"), ("internal", "Pinion in a ring gear"),
+                             ("rack", "Pinion on a rack"), ("worm", "Worm and worm wheel")])),
+    ("module", ref("module", description="Axial module for a worm")),
+    ("teeth_1", ref("teeth", title="Teeth, gear 1 (pinion)", **when_pair("external", "internal", "rack"))),
+    ("teeth_2", ref("teeth", default=40, maximum=400, title="Teeth, gear 2", description="Ring gear or worm wheel",
+                    **when_pair("external", "internal", "worm"))),
+    ("starts", integer("Worm starts", 1, 1, 8, **when_pair("worm"))),
+    ("diameter_factor", ref("diameter_factor", **when_pair("worm"))),
+    ("helix_angle", ref("helix_angle", default=0, minimum=0, description="0 = straight", **when_pair("external", "internal", "rack"))),
+    ("pressure_angle", num("Pressure angle (normal)", 20, 10, 35, "deg", **when_pair("external", "internal", "rack"))),
+    ("profile_shift_1", num("Profile shift of gear 1", 0, -1, 1.5, **when_pair("external", "internal", "rack"))),
+    ("profile_shift_2", num("Profile shift of gear 2", 0, -1, 1.5, **when_pair("external", "internal"))),
+    ("rack_base_height", num("Rack base height", 5, 0.1, 5000, "mm", **when_pair("rack"))),
+    ("rack_dedendum", num("Rack dedendum", 1.25, 0.3, 2.5, description="Coefficient (printing preset: 1.35)",
+                          **when_pair("rack"))),
+    # "Calculated", not "Result": after Run the host shows its own "Result" box, and SolidCraft
+    # translates "Result"; "Calculated" is not in its catalog (drawn as CALCULATED).
+    ("result_center_distance", output("Center distance", **{"x-solidcraft-section": "Calculated"})),
+    ("result_standard", output("Standard center distance")),
+    ("result_pressure_angle", output("Working pressure angle")),
+    ("result_ratio", output("Ratio")),
+    ("result_pinion_axis", output("Pinion axis height", description="Above the rack's position", **when_pair("rack"))),
+    ("result_notes", output("Notes", description="Short codes; Run shows the notes")),
+]
+TITLES = {"spur": "Spur gear", "helical": "Helical gear", "herringbone": "Herringbone gear", "internal": "Internal gear", "rack": "Rack",
+          "bevel": "Bevel gear", "worm": "Worm", "worm-wheel": "Worm wheel"}
+
+COMMANDS = ["inspect.measure", "model.edges", "model.faces", "sketch.inspect", "timeline.add", "solid.extrude", "solid.sweep", "solid.loft", "solid.revolve", "solid.coil",
+            "body.rename", "timeline.group", "view.fit"]
+
+
+def manifest():
+    entries = []
+    for name, job, icon, fields in ENTRIES:
+        at = [k for k, _ in fields].index("module") + 1
+        fields = fields[:at] + [("preset", ref("preset"))] + fields[at:]
+        e = {"name": name, "effect": "edit", "dialog_hook": True, "input_schema": schema(icon, fields, TITLES[name])}
+        if job:
+            e["job"] = True
+        entries.append(e)
+    entries.append({"name": "center-distance", "effect": "read", "dialog_hook": True,
+                    "input_schema": schema("center_distance", CENTER_FIELDS, "Center distance")})
+    return {
+        "id": "first-gear-maker",
+        "name": "First Gear Maker",
+        "version": VERSION,
+        "description": "Generates involute gears: spur, helical, herringbone, internal, rack, bevel, worm and worm wheel, and calculates center distances.",
+        "capabilities": ["commands@0.2", "dialog@0.1"],
+        "min_host_version": "0.50.0",
+        "$defs": DEFS,
+        "runtime": {
+            "module": "first-gear-maker.wasm",
+            "commands": COMMANDS,
+            "entries": entries,
+            "ribbon_groups": [{"label": "Gears", "icon": "icons/gears.svg", "entries": [e["name"] for e in entries]}],
+            "limits": {"fuel": 5000000000, "memory_mib": 64, "deadline_ms": 30000},
+        },
+    }
+
+
+if __name__ == "__main__":
+    text = json.dumps(manifest(), ensure_ascii=False, separators=(",", ":"))
+    size = len(text.encode("utf-8"))
+    if size > 16 * 1024:
+        raise SystemExit("plugin.json would be %d bytes; SolidCraft refuses more than 16384" % size)
+    with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text + "\n")
+    print("plugin.json: %d bytes (limit 16384)" % (size + 1))

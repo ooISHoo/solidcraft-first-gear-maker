@@ -1,0 +1,27 @@
+[package]
+name = "first-gear-maker"
+version = "0.1.0"
+edition = "2021"
+description = "SolidCraft plugin that generates involute gears and calculates center distances"
+license = "MIT"
+repository = "https://github.com/ooISHoo/solidcraft-first-gear-maker"
+readme = "../README.md"
+keywords = ["solidcraft", "gears", "involute", "cad", "wasm"]
+publish = false
+
+[lib]
+# cdylib: the WebAssembly module. rlib: so `cargo test` can run the geometry tests natively.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wit-bindgen = "0.63"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

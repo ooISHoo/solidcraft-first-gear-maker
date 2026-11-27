@@ -1,0 +1,15 @@
+# Build outputs. The package folder first-gear-maker/ (plugin.json, first-gear-maker.wasm, icons)
+# is committed on purpose: it is the plugin as released, and the GitHub release attaches the zip
+# that tools/package.py makes from it.
+target/
+dist/
+__pycache__/
+*.pyc
+
+# plugin test --out folders and editor files
+out/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

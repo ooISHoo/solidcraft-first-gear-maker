@@ -1,0 +1,13 @@
+{
+  "entry": "center-distance",
+  "params": {
+    "pair": "internal",
+    "module": 2,
+    "teeth_1": 40,
+    "teeth_2": 30
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "the ring gear must have more teeth than the pinion"
+  }
+}

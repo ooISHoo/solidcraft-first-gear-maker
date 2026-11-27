@@ -1,0 +1,70 @@
+{
+  "entry": "rack",
+  "design": "plate.sc",
+  "params": {
+    "module": 2,
+    "teeth": 6,
+    "width": 15,
+    "base_height": 4,
+    "root_fillet": 0,
+    "position": [
+      {
+        "type": "face",
+        "body": "Body1",
+        "index": 4,
+        "point": [
+          60.0,
+          20.0,
+          5.0
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Rack m2 z6",
+        "placement": {
+          "origin": [
+            60,
+            20,
+            5
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 32131.89
+      },
+      "bodies": [
+        {
+          "name": "Body1"
+        },
+        {
+          "name": "Rack m2 z6",
+          "volume_mm3": 3607.996,
+          "bbox": {
+            "min": [
+              60,
+              20,
+              5
+            ],
+            "max": [
+              68.5,
+              57.699,
+              20
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

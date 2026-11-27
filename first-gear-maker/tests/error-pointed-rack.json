@@ -1,0 +1,11 @@
+{
+  "entry": "rack",
+  "params": {
+    "pressure_angle": 35,
+    "addendum": 1.5
+  },
+  "expect": {
+    "error": "unsupported",
+    "message": "the teeth come to a point"
+  }
+}

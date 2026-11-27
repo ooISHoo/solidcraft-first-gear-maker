@@ -1,0 +1,34 @@
+{
+  "entry": "spur",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "width": 10,
+    "bore": 0,
+    "preset": "machining",
+    "backlash": 1,
+    "dedendum": 2
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "preset": "machining",
+        "recommended": {
+          "backlash": 0.08,
+          "addendum": 1,
+          "dedendum": 1.25,
+          "root_fillet": 0.38
+        },
+        "root_diameter": 35,
+        "body": "Spur Gear m2 z20"
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 12300.9
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

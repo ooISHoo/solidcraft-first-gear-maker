@@ -1,0 +1,28 @@
+{
+  "entry": "worm-wheel",
+  "params": {
+    "module": 2,
+    "teeth": 30,
+    "width": 12,
+    "bore": 8,
+    "preset": "printing"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "preset": "printing",
+        "recommended": {
+          "backlash": 0.15
+        },
+        "center_distance": 40
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 32815.47
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

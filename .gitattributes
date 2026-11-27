@@ -1,0 +1,12 @@
+# Text files are stored and checked out with LF on every platform. The generators write LF, and
+# plugin.json must keep its exact bytes: the approval hash covers them, and the native tests read it.
+* text=auto eol=lf
+
+# Binary files: never converted.
+*.wasm binary
+*.zip binary
+*.sc binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary

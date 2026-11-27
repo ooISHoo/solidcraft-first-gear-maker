@@ -1,0 +1,23 @@
+{
+  "entry": "center-distance",
+  "params": {
+    "pair": "rack",
+    "module": 2,
+    "teeth_1": 20,
+    "rack_base_height": 6
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pair": "rack",
+        "center_distance": 20,
+        "rack_pitch_line_height": 8.5,
+        "pinion_axis_height": 28.5
+      }
+    },
+    "model": {
+      "body_count": 0
+    },
+    "tolerance": 0.0002
+  }
+}

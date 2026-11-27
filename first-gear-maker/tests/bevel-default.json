@@ -1,0 +1,25 @@
+{
+  "entry": "bevel",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "mate_teeth": 30,
+    "bore": 6
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pitch_cone_angle_deg": 33.6901,
+        "cone_distance": 36.0555,
+        "pitch_diameter": 40
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 10665.9
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

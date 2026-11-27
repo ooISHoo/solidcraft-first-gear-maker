@@ -1,0 +1,25 @@
+{
+  "entry": "herringbone",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "width": 20,
+    "helix_angle": 20,
+    "bore": 0
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "type": "Herringbone Gear",
+        "helix_angle_deg": 20
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 28085.84
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

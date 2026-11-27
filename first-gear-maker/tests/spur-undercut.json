@@ -1,0 +1,23 @@
+{
+  "entry": "spur",
+  "params": {
+    "module": 3,
+    "teeth": 8,
+    "width": 8,
+    "bore": 0
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "undercut": true
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 3422.79
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

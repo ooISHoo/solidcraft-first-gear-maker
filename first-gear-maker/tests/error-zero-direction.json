@@ -1,0 +1,18 @@
+{
+  "entry": "spur",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "axis": [
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "has no length"
+  }
+}

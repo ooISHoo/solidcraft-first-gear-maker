@@ -1,0 +1,84 @@
+//! First Gear Maker: a SolidCraft command plugin that generates involute gears.
+//!
+//! - `involute`: tooth profile maths.
+//! - `sketch`: a finished sketch in SolidCraft's design format, for `timeline.add`.
+//! - `placement`: where the gear goes, from picks in the viewport.
+//! - `gears`: the entries.
+//! - `presets`: the "Recommended values" dropdown and the dialog hook's reply.
+//! - `center`: the center distance calculator (a read entry) and its result rows.
+//!
+//! Only this file knows about WebAssembly; the rest builds and tests natively.
+
+pub mod center;
+pub mod gears;
+pub mod involute;
+pub mod placement;
+pub mod presets;
+pub mod sketch;
+
+#[cfg(target_arch = "wasm32")]
+mod guest {
+    // `command-dialog-plugin` is `command-plugin` plus the dialog hook (`dialog-provider`).
+    wit_bindgen::generate!({ path: "wit", world: "command-dialog-plugin" });
+
+    use crate::gears::{self, Fail};
+    use craft::plugin::types::{FieldFailure, PluginError};
+    use craft::plugin::{commands, control, log};
+    use serde_json::Value;
+
+    struct WasmHost {
+        /// The error of the host call that failed, handed back to SolidCraft as it came.
+        error: Option<PluginError>,
+    }
+
+    impl gears::Host for WasmHost {
+        fn run(&mut self, command: &str, args: &Value) -> Result<Value, Fail> {
+            if control::cancelled() {
+                self.error = Some(PluginError::Cancelled);
+                return Err(Fail::Host);
+            }
+            match commands::run(command, &args.to_string()) {
+                Ok(reply) => Ok(serde_json::from_str(&reply).unwrap_or(Value::Null)),
+                Err(e) => {
+                    self.error = Some(e);
+                    Err(Fail::Host)
+                }
+            }
+        }
+        fn progress(&mut self, fraction: f32, message: &str) {
+            control::progress(fraction, message);
+        }
+        fn log(&mut self, message: &str) {
+            log::log(log::Level::Info, message);
+        }
+    }
+
+    struct Plugin;
+
+    impl exports::craft::plugin::entry::Guest for Plugin {
+        fn execute(entry: String, params: String) -> Result<String, PluginError> {
+            let params: Value = if params.trim().is_empty() {
+                Value::Null
+            } else {
+                serde_json::from_str(&params).map_err(|e| PluginError::InvalidInput(FieldFailure { field: "params".into(), reason: e.to_string() }))?
+            };
+            let mut host = WasmHost { error: None };
+            match gears::execute(&mut host, &entry, &params) {
+                Ok(summary) => Ok(summary.to_string()),
+                Err(Fail::Invalid { field, reason }) => Err(PluginError::InvalidInput(FieldFailure { field, reason })),
+                Err(Fail::Unsupported(reason)) => Err(PluginError::Unsupported(reason)),
+                Err(Fail::Host) => Err(host.error.take().unwrap_or_else(|| PluginError::Trap("host call failed".into()))),
+            }
+        }
+    }
+
+    impl exports::craft::plugin::dialog_provider::Guest for Plugin {
+        /// The dialog hook: no host calls, just the patch for the current values.
+        fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
+            let values: Value = serde_json::from_str(&values).unwrap_or(Value::Null);
+            Ok(gears::dialog(&entry, &values).to_string())
+        }
+    }
+
+    export!(Plugin);
+}

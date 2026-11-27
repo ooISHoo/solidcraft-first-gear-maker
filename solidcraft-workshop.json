@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "first-gear-maker",
+  "name": "First Gear Maker",
+  "kind": "plugin",
+  "version": "0.1.0",
+  "licence": "MIT",
+  "min_app_version": "0.50.0",
+  "summary": "Involute spur, helical, herringbone, internal, rack, bevel, worm and worm wheel gears, and a center distance calculator.",
+  "description": "README.md",
+  "category": "generators",
+  "tags": [
+    "gears",
+    "involute",
+    "helical",
+    "bevel",
+    "worm",
+    "3d-printing"
+  ],
+  "permissions": [
+    "commands:body",
+    "commands:inspect",
+    "commands:model",
+    "commands:sketch",
+    "commands:solid",
+    "commands:timeline",
+    "commands:view"
+  ],
+  "files": [
+    {
+      "asset": "first-gear-maker-0.1.0.zip",
+      "role": "package"
+    },
+    {
+      "path": "doc/workshop/card.png",
+      "role": "image"
+    },
+    {
+      "path": "doc/images/dialog-preview.jpg",
+      "role": "image"
+    },
+    {
+      "path": "doc/images/placement-on-boss.jpg",
+      "role": "image"
+    },
+    {
+      "path": "doc/images/center-distance-dialog.jpg",
+      "role": "image"
+    },
+    {
+      "path": "doc/images/gears.png",
+      "role": "image"
+    }
+  ]
+}

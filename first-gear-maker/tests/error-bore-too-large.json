@@ -1,0 +1,12 @@
+{
+  "entry": "spur",
+  "params": {
+    "module": 2,
+    "teeth": 20,
+    "bore": 36
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "the bore is too large"
+  }
+}

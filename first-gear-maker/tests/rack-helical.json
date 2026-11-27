@@ -1,0 +1,25 @@
+{
+  "entry": "rack",
+  "params": {
+    "module": 2,
+    "teeth": 6,
+    "width": 15,
+    "base_height": 4,
+    "helix_angle": 15
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "hand": "right",
+        "helix_angle_deg": 15
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 3744.28
+      }
+    },
+    "tolerance": 0.0002
+  }
+}

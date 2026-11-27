@@ -1,0 +1,11 @@
+{
+  "entry": "helical",
+  "params": {
+    "bore": 4,
+    "keyway": true
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "a keyway needs a bore diameter"
+  }
+}
