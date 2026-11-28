@@ -31,8 +31,20 @@ What the publication showed:
 notes only the 0.1.1 section of `CHANGELOG.md`. The release carries new `dialog-preview.jpg` and `placement-on-boss.jpg`
 screenshots and no change to the plugin's behaviour. It was made because the listing reads the images from the tagged
 release: changing them on `main` alone does not change the listing, and moving a published tag is not an option.
-**The Workshop listing is not yet updated**: on 2026-11-28, after the release, it still showed v0.1.0 and
-"Versions (1)".
+
+**0.1.1 on the Workshop on 2026-11-28** (version created 03:20:50 UTC). What the update showed:
+
+- An update is published the same way as the first version: the new tag and GitHub release, then the Publish page again
+  with the repository. The listing keeps its URL, views and downloads.
+- **Processing takes a while.** For some minutes after publishing, the listing page still showed v0.1.0 and
+  "Versions (1)". The public API `https://workshop.solidcraft.io/api/items/at/plugin/ooishoo/first-gear-maker` is a
+  quicker way to check: its `latestVersion` and `versions` list (version, `gitRef`, checks, files with size and SHA-256).
+- The Versions tab then lists 0.1.1 and 0.1.0; the older version stays listed. All seven checks passed again, now naming
+  `v0.1.1`.
+- The six files of 0.1.1 have the SHA-256 of the files at tag `v0.1.1` (the zip `0397115b…`, `dialog-preview.jpg`
+  `e8bb5f0b…`, `placement-on-boss.jpg` `7b0a42ee…`, the other three unchanged), so the listing serves the new screenshots.
+- The version's `changelog` field in the API is empty: the Workshop did not take the GitHub release notes. Where a
+  version's changelog comes from is not known.
 
 ## What is known about the Workshop
 
@@ -150,7 +162,8 @@ that checkout.
 5. Tag `v<version>` and push it; create the GitHub release for the tag with the zip attached. Check that the SHA-256 GitHub
    shows for the asset is the one the build printed. For the notes, pass only the release's section of `CHANGELOG.md`
    (0.1.1 did: `awk '/^## <version>/{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md`, then `--notes-file notes.md`).
-6. On https://workshop.solidcraft.io/publish, publish (or update) the listing from the repository.
+6. On https://workshop.solidcraft.io/publish, publish (or update) the listing from the repository. Processing takes some
+   minutes; check `latestVersion` in `https://workshop.solidcraft.io/api/items/at/plugin/ooishoo/first-gear-maker`.
 
 ### First publication (commands for a person to run)
 
@@ -173,7 +186,6 @@ Then sign in on https://workshop.solidcraft.io/publish and publish from `ooISHoo
 - Whether `generators` is the best category, and the slug of "Mechanical" if that fits better.
 - Limits on the summary length, the number of tags and image sizes (120 characters, six tags and images up to
   1680 x 640 were accepted).
-- How an update is published (a new tag and release, then the Publish page again?) and what the listing shows for older
-  versions.
+- Where the Workshop takes a version's changelog from (the API's `changelog` was empty for 0.1.1; see Status).
 - Installing from the listing ("Open in SolidCraft", Download) has not been tried.
 - Whether `--notes-file CHANGELOG.md` should be only the section of the release (0.1.1 used only its section; see the release checklist).
