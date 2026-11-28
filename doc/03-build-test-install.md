@@ -135,20 +135,20 @@ solidcraft-cli run run.json --results --save gear.sc
 
 ## Install
 
-Desktop app: choose `dist/first-gear-maker-0.1.0.zip` in **Preferences › Plugins › Install plugin…**.
+Desktop app: choose `dist/first-gear-maker-0.1.1.zip` in **Preferences › Plugins › Install plugin…**.
 The confirmation screen shows the requested permissions (none for this plugin); click **Install**. No restart is needed, and
 a **Gears** button appears in the Plugins group of the Model tab.
 
 To do it with a command (no dialog appears):
 
 ```powershell
-solidcraft-cli --keep-plugin-approvals exec plugin.install '{"path":"dist/first-gear-maker-0.1.0.zip","dry_run":true}'
+solidcraft-cli --keep-plugin-approvals exec plugin.install '{"path":"dist/first-gear-maker-0.1.1.zip","dry_run":true}'
 ```
 
 Then do the real install, adding the `approval` and `archive` from the `dry_run` response:
 
 ```powershell
-solidcraft-cli --keep-plugin-approvals exec plugin.install '{"path":"dist/first-gear-maker-0.1.0.zip","approval":"…","archive":"…","approve":{}}'
+solidcraft-cli --keep-plugin-approvals exec plugin.install '{"path":"dist/first-gear-maker-0.1.1.zip","approval":"…","archive":"…","approve":{}}'
 ```
 
 - The form above is for PowerShell 7 (a `"` inside single quotes is passed through as is). In Windows PowerShell 5.1 it must be escaped as `\"`.

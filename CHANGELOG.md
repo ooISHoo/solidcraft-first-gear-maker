@@ -3,6 +3,13 @@
 All notable changes to First Gear Maker. Versions follow [Semantic Versioning](https://semver.org/); the version lives in
 `tools/make_manifest.py` (`VERSION`) and `first-gear-maker-src/Cargo.toml`.
 
+## 0.1.1
+
+Needs SolidCraft 0.50.0 or newer (tested on 0.50.0). No change to the plugin's behaviour.
+
+- New screenshots of the spur dialog with its preview and of a gear placed on a boss, for the README and the Workshop
+  listing.
+
 ## 0.1.0 (first release)
 
 Needs SolidCraft 0.50.0 or newer (tested on 0.50.0).

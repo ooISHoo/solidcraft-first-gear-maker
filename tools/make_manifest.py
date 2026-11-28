@@ -9,7 +9,7 @@ import json
 import os
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "first-gear-maker", "plugin.json")
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 DETAIL = "Tooth details"
 PLACE = "Placement"
 

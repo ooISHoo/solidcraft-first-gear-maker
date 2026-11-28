@@ -53,7 +53,7 @@ one until it restarts).
 
 | SolidCraft | First Gear Maker | Tested on |
 |---|---|---|
-| 0.50.0 or newer | 0.1.0 | 0.50.0 |
+| 0.50.0 or newer | 0.1.1 | 0.50.0 |
 
 ## Using it
 

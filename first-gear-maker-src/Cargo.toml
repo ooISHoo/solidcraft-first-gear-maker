@@ -1,6 +1,6 @@
 [package]
 name = "first-gear-maker"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "SolidCraft plugin that generates involute gears and calculates center distances"
 license = "MIT"

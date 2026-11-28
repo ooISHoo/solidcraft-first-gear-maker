@@ -3,7 +3,7 @@
   "id": "first-gear-maker",
   "name": "First Gear Maker",
   "kind": "plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "licence": "MIT",
   "min_app_version": "0.50.0",
   "summary": "Involute spur, helical, herringbone, internal, rack, bevel, worm and worm wheel gears, and a center distance calculator.",
@@ -28,7 +28,7 @@
   ],
   "files": [
     {
-      "asset": "first-gear-maker-0.1.0.zip",
+      "asset": "first-gear-maker-0.1.1.zip",
       "role": "package"
     },
     {
