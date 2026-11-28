@@ -26,6 +26,14 @@ What the publication showed:
 - The listing shows the author's Workshop profile (user name and display name), not the copyright line of `LICENSE`.
 - Not tried: installing from the listing with "Open in SolidCraft" or its Download.
 
+**0.1.1 released on GitHub on 2026-11-28**: tag `v0.1.1`, release asset `first-gear-maker-0.1.1.zip` (SHA-256
+`0397115bb467ba7dce87bbda1a7407eb269143b29c7ee8778819b41b0e91cdc9`, the same on GitHub as printed by the build), release
+notes only the 0.1.1 section of `CHANGELOG.md`. The release carries new `dialog-preview.jpg` and `placement-on-boss.jpg`
+screenshots and no change to the plugin's behaviour. It was made because the listing reads the images from the tagged
+release: changing them on `main` alone does not change the listing, and moving a published tag is not an option.
+**The Workshop listing is not yet updated**: on 2026-11-28, after the release, it still showed v0.1.0 and
+"Versions (1)".
+
 ## What is known about the Workshop
 
 Seen on the Workshop's public pages (2026-11-27):
@@ -140,7 +148,8 @@ that checkout.
 3. `python tools/make_workshop.py --strict` (every image present), `python tools/find_japanese.py` (0 lines).
 4. Commit, including the regenerated `first-gear-maker/` package and `solidcraft-workshop.json`.
 5. Tag `v<version>` and push it; create the GitHub release for the tag with the zip attached. Check that the SHA-256 GitHub
-   shows for the asset is the one the build printed.
+   shows for the asset is the one the build printed. For the notes, pass only the release's section of `CHANGELOG.md`
+   (0.1.1 did: `awk '/^## <version>/{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md`, then `--notes-file notes.md`).
 6. On https://workshop.solidcraft.io/publish, publish (or update) the listing from the repository.
 
 ### First publication (commands for a person to run)
@@ -167,4 +176,4 @@ Then sign in on https://workshop.solidcraft.io/publish and publish from `ooISHoo
 - How an update is published (a new tag and release, then the Publish page again?) and what the listing shows for older
   versions.
 - Installing from the listing ("Open in SolidCraft", Download) has not been tried.
-- Whether `--notes-file CHANGELOG.md` should be only the section of the release.
+- Whether `--notes-file CHANGELOG.md` should be only the section of the release (0.1.1 used only its section; see the release checklist).
