@@ -46,6 +46,13 @@ release: changing them on `main` alone does not change the listing, and moving a
 - The version's `changelog` field in the API is empty: the Workshop did not take the GitHub release notes. Where a
   version's changelog comes from is not known.
 
+**0.2.0 released on GitHub on 2026-12-02**: tag `v0.2.0` (commit `a5c21d2`), release asset `first-gear-maker-0.2.0.zip`
+(152,618 bytes, SHA-256 `8778f22495e95a47695d991b315b9f868d7e7dc622b2b44e97f07d690e3add84`, the same on GitHub as
+printed by `build.ps1 -Test`, which passed with all 66 cases), release notes only the 0.2.0 section of `CHANGELOG.md`. It
+adds Edit Gear and needs SolidCraft 0.53.0, and it carries new `dialog-preview.jpg` and `placement-on-boss.jpg`.
+**Not yet published on the Workshop.** The listing asks for four permission groups that 0.1.x didn't have
+(`component`, `document`, `selection`, `storage`); whether the Workshop accepts them is not known yet.
+
 ## What is known about the Workshop
 
 Seen on the Workshop's public pages (2026-11-27):
