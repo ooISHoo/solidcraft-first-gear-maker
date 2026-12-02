@@ -56,17 +56,19 @@ def spur():
     return path(gear(32, 32, 19, 27, 10), fill=FACE) + circle(32, 32, 7, fill=GAP)
 
 
-def side_view(stripes):
-    body = [(12, 14), (52, 14), (52, 50), (12, 50)]
-    return path(body, fill=FACE) + lines(stripes)
+def marked(strokes):
+    """The spur gear with a mark in its middle that tells the teeth apart."""
+    return path(gear(32, 32, 19, 27, 10), fill=FACE) + circle(32, 32, 13, fill=LIGHT) + lines(strokes, width=3)
 
 
 def helical():
-    return side_view([[(12 + 8 * i, 50), (20 + 8 * i, 14)] for i in range(1, 4)] + [[(12, 50), (20, 14)], [(44, 50), (52, 14)]])
+    """Parallel slanted strokes: teeth along a helix."""
+    return marked([[(22 + 6 * i, 39), (28 + 6 * i, 25)] for i in range(3)])
 
 
 def herringbone():
-    return side_view([[(12 + 8 * i, 50), (18 + 8 * i, 32), (12 + 8 * i, 14)] for i in range(1, 5)])
+    """Two chevrons: teeth that turn back halfway."""
+    return marked([[(24 + 8 * i, 24), (31 + 8 * i, 32), (24 + 8 * i, 40)] for i in range(2)])
 
 
 def internal():
@@ -105,6 +107,13 @@ def gears():
     return path(gear(24, 26, 13, 19, 9), fill=FACE) + circle(24, 26, 5, fill=GAP) + path(gear(46, 45, 8, 13, 7, 0.45), fill=BLUE) + circle(46, 45, 3, fill=GAP)
 
 
+def edit_gear():
+    """A gear and a pencil."""
+    pencil = [(35, 56), (37, 47), (53, 31), (60, 38), (44, 54)]
+    return (path(gear(25, 25, 14, 20, 10), fill=FACE) + circle(25, 25, 5, fill=GAP)
+            + path(pencil, fill=BLUE) + lines([[(37, 47), (44, 54)]], stroke=INK))
+
+
 def center_distance():
     """Two meshing gears and a dimension line between their centres."""
     big = path(gear(20, 40, 12, 17, 9), fill=FACE) + circle(20, 40, 3, fill=GAP)
@@ -117,7 +126,7 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, draw in (("spur", spur), ("helical", helical), ("herringbone", herringbone), ("internal", internal), ("rack", rack),
                        ("bevel", bevel), ("worm", worm), ("worm_wheel", worm_wheel), ("gears", gears),
-                       ("center_distance", center_distance)):
+                       ("center_distance", center_distance), ("edit_gear", edit_gear)):
         svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">%s</svg>\n' % draw()
         with open(os.path.join(OUT, name + ".svg"), "w", encoding="ascii", newline="\n") as fh:
             fh.write(svg)

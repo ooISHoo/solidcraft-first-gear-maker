@@ -1,0 +1,14 @@
+{
+  "entry": "worm",
+  "design": "worm-with-hole.sc",
+  "params": {
+    "starts": 1,
+    "length": 35,
+    "bore": 4,
+    "gear": 2
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "number of starts can't be changed"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "entry": "rack",
+  "design": "rack-with-hole.sc",
+  "params": {
+    "teeth": 4,
+    "width": 8,
+    "helix_angle": 10,
+    "hand": "left",
+    "gear": 3
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Rack m2 z4",
+        "hand": "left",
+        "helix_angle_deg": 10.0,
+        "length": 25.5205,
+        "module": 2.0,
+        "pitch": 6.3801,
+        "pitch_line_height": 7.5,
+        "placement": {
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "axis_from": "z",
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position_from": "origin"
+        },
+        "preset": "custom",
+        "teeth": 4,
+        "total_height": 9.5,
+        "type": "Rack",
+        "width": 8.0,
+        "edited": true
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "name": "Rack m2 z4",
+          "volume_mm3": 1495.917,
+          "bbox": {
+            "min": [
+              -1.4106,
+              0.0,
+              0.0
+            ],
+            "max": [
+              25.5205,
+              8.0,
+              9.5
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

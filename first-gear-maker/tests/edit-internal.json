@@ -1,0 +1,67 @@
+{
+  "entry": "internal",
+  "design": "internal-with-hole.sc",
+  "params": {
+    "teeth": 16,
+    "width": 7,
+    "tooth_style": "herringbone",
+    "hand": "left",
+    "gear": 3
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "base_diameter": 31.7549,
+        "body": "Internal Gear m2 z16",
+        "hand": "left",
+        "helix_angle_deg": 20.0,
+        "module": 2.0,
+        "outer_diameter": 49.0537,
+        "pitch_diameter": 34.0537,
+        "placement": {
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "axis_from": "z",
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position_from": "origin"
+        },
+        "preset": "custom",
+        "root_diameter": 39.0537,
+        "teeth": 16,
+        "tip_diameter": 31.8349,
+        "type": "Internal Gear",
+        "width": 7.0,
+        "edited": true
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "name": "Internal Gear m2 z16",
+          "volume_mm3": 6569.474,
+          "bbox": {
+            "min": [
+              -25.8638,
+              -25.8638,
+              0.0
+            ],
+            "max": [
+              25.8638,
+              25.8638,
+              7.0
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

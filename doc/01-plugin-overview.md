@@ -42,7 +42,8 @@ Relevant files in the repository (read them at the matching version; during 0.x,
 4. On success, the edits made in that run are adopted together as **one Undo step**.
    On an error, a trap or an exceeded limit, everything is discarded (the design does not change).
 5. The results are **ordinary native features**, so the design can be opened and recomputed without the plugin.
-   However, changing the plugin-side parameters requires running it again (plugin-specific parametric features are not implemented yet).
+   However, changing the plugin-side parameters requires running it again (plugin-specific parametric features are not implemented yet,
+   nor in 0.53.0; [11](11-reedit-and-origin-recheck.md) plans another way to re-edit a gear).
 
 ## Key points of the WIT (`command-plugin` world)
 
@@ -81,7 +82,7 @@ Return `invalid-input` when the input is malformed, and `unsupported` when it is
 | Execution time `deadline_ms` | 5,000 | 30,000 (**includes the execution time of native commands**) |
 | Number of host calls | 256 per run | 1,048,576 for an entry with `"job": true` |
 | Component size | — | 16 MiB |
-| `plugin.json` | — | 16 KiB (the value implemented in `plugin check`; some documents say 64 KiB) |
+| `plugin.json` | — | 64 KiB (this note used to say 16 KiB, which is only in the hint text of `plugin check`; see [11](11-reedit-and-origin-recheck.md)) |
 | Entry name | — | 1 to 64 characters of lowercase alphanumerics and hyphens (no underscores), up to 32 per plugin |
 | Parameters / one result / final result | — | 1 MiB of JSON each |
 

@@ -135,11 +135,53 @@ width 10, no bore) gave the axis [0.7071, 0.7071, 0] and a bounding box of -15.5
 22 mm in Z, which is what the frame predicts; a helical gear with `"axis": [[1, 2, 3]]` gave [0.2673, 0.5345, 0.8018] and
 the volume of the gear along Z. These are the real-host cases `placed-spur-vector-diagonal`, `placed-helical-vector`
 and `placed-worm-point-vector`.
+
+### Edit a gear
+
+(Version 0.2.0; checked on SolidCraft 0.53.0 with `plugin.run` in a headless session, not as a named tool through MCP.)
+
+Every gear's result has its number as `gear`: the id of the feature that makes its body (an extrude, a sweep or, for a
+bevel gear, a loft). To change that gear in place instead of making a new one, call **the entry that made it** and pass
+the number as `gear`. For a spur gear:
+
+```json
+{"gear": 2, "module": 2, "teeth": 30, "width": 14, "bore": 8}
+```
+
+- **Pass every value, as for a new gear.** An omitted key gets its default, not the gear's present value. The present
+  values are in `params` under `gears.<gear>` of the document that `storage.get {"plugin": "first-gear-maker"}` returns.
+- **`keep_placement`** (default true) leaves the gear exactly where it is. `axis_default` and `flip_axis` then have no
+  effect, and a `position` or an `axis` is refused. With `false` the gear goes where a new gear with these values would,
+  so to the origin if they give no placement. For a new gear (`gear` omitted or 0) it has no effect.
+- The result is that of a new gear, plus `"edited": true`. There is no `view` key: the view stays as it is. Only `body`
+  may be unexpected, because the body keeps a name that the user gave it.
+- The solid features keep their ids, so `gear` stays valid. The sketches get new ids.
+- A change that needs other features is refused, with the error on the field that decides it: `keyway` (also with
+  `bore` 0), an internal gear's `tooth_style`, a rack's `helix_angle` from or to 0, and a worm's `starts`.
+- A refusal changes nothing. In the plugin's words (seen with `plugin.run`):
+  - `feature 1 is not a gear that can be edited (...)`
+  - `the timeline is rolled back: roll it to the end first, then edit the gear`
+  - ``gear 3 was made by `helical`: use that entry to edit it``
+  - `a keyway can't be added to this gear by editing: make a new gear instead and delete this one`
+  - `turn Keep placement off to move the gear to another position or axis`
+  - ``this change would break `Hole1` (... the hole removes no material) (nothing was changed)``
+  - ``the gear can't be changed because its sketch `...` is also used by `...` (nothing was changed)`` (by a suppressed
+    feature)
+
+  If a working feature also uses one of the gear's sketches, SolidCraft refuses to move the old sketch and names that
+  feature: `command timeline.move_many failed: ... moving the selected features there breaks Second use (unknown sketch 1
+  ...)`. If a later feature gets an error, SolidCraft stops the run itself, and its message names the first such feature:
+  `command timeline.rollback failed: Fillet1: the reference ... no longer exists as it was picked; reselect it`.
+
+`first-gear-maker.edit-gear` is for the app: it opens a dialog, so from scripts and agents it ends with
+`interactive_required`. Call the gear's own entry with `gear` instead.
+
 ## 5. The entries
 
 Parameter names, defaults and ranges are taken from `first-gear-maker/plugin.json`. Every gear entry also takes `preset`
 (`machining`, `printing`, `custom`; default `custom`, see [07](07-recommended-values.md)) and the placement fields
-`position`, `axis`, `axis_default` (default `auto`) and `flip_axis` (default false). Lengths are in mm, angles in degrees.
+`position`, `axis`, `axis_default` (default `auto`) and `flip_axis` (default false), and for editing (0.2.0) `gear`
+(default 0: a new gear) and `keep_placement` (default true). Lengths are in mm, angles in degrees.
 
 | Entry | Makes | Main parameters (default, range) |
 |---|---|---|
@@ -186,6 +228,7 @@ Every entry returns:
 | `placement` | `origin`, `axis`, and where they came from: `position_from` is `origin` (nothing passed), `point` (a bare coordinate) or the reference's `type` (`face`, `edge`, ...); `axis_from` is `z`, `axis_default`, `vector` (a direction vector), the axis reference's `type`, or `position (...)` when the position's own direction was used |
 | `preset` | `machining`, `printing` or `custom` |
 | `recommended` | Only while a preset is active: the values used for the governed fields of that entry |
+| `gear`, `edited` | Every gear (0.2.0): the number to pass as `gear` to edit it later, and `true` after an edit. `gear` is missing, with a note, if the design's gear data is from a newer version of the plugin |
 | `notes` | Adjustments the plugin made (for example a tip circle widened to the base circle), or an empty list |
 
 Plus the dimensions of that gear: for example `pitch_diameter`, `base_diameter`, `tip_diameter`, `root_diameter`,

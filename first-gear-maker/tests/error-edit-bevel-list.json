@@ -1,0 +1,15 @@
+{
+  "entry": "bevel",
+  "design": "bevel-with-hole.sc",
+  "params": {
+    "teeth": 12,
+    "mate_teeth": 14,
+    "bore": 6,
+    "keyway": false,
+    "gear": 3
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "can't be removed"
+  }
+}

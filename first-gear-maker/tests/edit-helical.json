@@ -1,0 +1,75 @@
+{
+  "entry": "helical",
+  "design": "helical-with-hole.sc",
+  "params": {
+    "teeth": 11,
+    "width": 7,
+    "bore": 6,
+    "keyway": true,
+    "module": 2.2,
+    "gear": 3
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "base_diameter": 24.0146,
+        "body": "Helical Gear m2.2 z11",
+        "bore_diameter": 6.0,
+        "hand": "right",
+        "helix_angle_deg": 20.0,
+        "keyway": {
+          "hub_depth": 1.0,
+          "width": 2.0
+        },
+        "lead": 222.2867,
+        "module": 2.2,
+        "pitch_diameter": 25.7531,
+        "placement": {
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "axis_from": "z",
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position_from": "origin"
+        },
+        "preset": "custom",
+        "root_diameter": 20.2531,
+        "teeth": 11,
+        "tip_diameter": 30.1531,
+        "transverse_module": 2.3412,
+        "type": "Helical Gear",
+        "undercut": true,
+        "width": 7.0,
+        "edited": true
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "name": "Helical Gear m2.2 z11",
+          "volume_mm3": 3318.351,
+          "bbox": {
+            "min": [
+              -15.0662,
+              -15.0766,
+              0.0
+            ],
+            "max": [
+              15.0766,
+              15.0127,
+              7.0
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

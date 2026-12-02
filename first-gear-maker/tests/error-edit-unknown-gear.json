@@ -1,0 +1,10 @@
+{
+  "entry": "spur",
+  "params": {
+    "gear": 2
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "feature 2 is not a gear that can be edited"
+  }
+}

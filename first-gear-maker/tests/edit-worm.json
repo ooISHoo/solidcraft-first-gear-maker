@@ -1,0 +1,69 @@
+{
+  "entry": "worm",
+  "design": "worm-with-hole.sc",
+  "params": {
+    "starts": 3,
+    "length": 39,
+    "bore": 4,
+    "hand": "left",
+    "gear": 2
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "axial_pitch": 6.2832,
+        "body": "Worm m2 z3",
+        "bore_diameter": 4.0,
+        "hand": "left",
+        "lead": 18.8496,
+        "lead_angle_deg": 16.6992,
+        "length": 39.0,
+        "module": 2.0,
+        "pitch_diameter": 20.0,
+        "placement": {
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "axis_from": "z",
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position_from": "origin"
+        },
+        "preset": "custom",
+        "root_diameter": 15.2,
+        "starts": 3,
+        "tip_diameter": 24.0,
+        "turns": 1.7566,
+        "type": "Worm",
+        "edited": true
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "name": "Worm m2 z3",
+          "volume_mm3": 11040.08,
+          "bbox": {
+            "min": [
+              -12.0,
+              -12.0,
+              0.0
+            ],
+            "max": [
+              12.0,
+              12.0,
+              39.0
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

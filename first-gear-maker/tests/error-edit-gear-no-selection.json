@@ -1,0 +1,9 @@
+{
+  "entry": "edit-gear",
+  "design": "gear-with-hole.sc",
+  "params": {},
+  "expect": {
+    "error": "invalid_input",
+    "message": "the folder itself selects nothing"
+  }
+}

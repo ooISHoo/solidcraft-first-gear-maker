@@ -1,11 +1,14 @@
-//! The plugin's entries: each reads its parameters, works out the tooth geometry and builds the
-//! gear from ordinary SolidCraft features (a fixed sketch, then extrude, sweep, loft, revolve or
-//! coil). Everything goes through [`Host`], so the same code runs natively in tests.
+//! The plugin's entries: each reads its parameters, works out the tooth geometry and plans the
+//! gear as ordinary SolidCraft features (a fixed sketch, then extrude, sweep, loft, revolve or
+//! coil). The plan makes a new gear (`plan`) or updates one (`edit`). Everything goes through
+//! [`Host`], so the same code runs natively in tests.
 
 use crate::involute::{internal_profile, BevelTooth, Dims, HalfProfile, Tooth, N_FILLET, N_FLANK};
 use crate::center;
+use crate::edit;
 use crate::placement;
-use crate::presets::{self, Preset};
+use crate::plan::{made, make, Plan, Step, BODY};
+use crate::presets::{self, Preset, Recommended};
 use crate::sketch::{Frame, Plane, Sketch};
 use serde_json::{json, Value};
 use std::f64::consts::PI;
@@ -21,7 +24,7 @@ pub enum Fail {
     Host,
 }
 
-fn invalid(field: &str, reason: impl Into<String>) -> Fail {
+pub(crate) fn invalid(field: &str, reason: impl Into<String>) -> Fail {
     Fail::Invalid { field: field.into(), reason: reason.into() }
 }
 
@@ -30,18 +33,24 @@ pub trait Host {
     fn run(&mut self, command: &str, args: &Value) -> Result<Value, Fail>;
     fn progress(&mut self, fraction: f32, message: &str);
     fn log(&mut self, message: &str);
+    /// Asks for the dialog of `entry`, filled with `params`, once this run has succeeded.
+    /// Refused outside the app's window.
+    fn open_form(&mut self, entry: &str, params: &Value) -> Result<(), Fail>;
 }
 
-/// The dialog hook of every entry: the calculator's result rows, or the gear entries' presets.
+/// The dialog hook of every entry that has one: the calculator's result rows, or the gear
+/// entries' presets and what editing a gear hides.
 pub fn dialog(entry: &str, values: &Value) -> Value {
     if entry == center::ENTRY {
         center::dialog_patch(values)
     } else {
-        presets::dialog_patch(entry, values)
+        let mut reply = presets::dialog_patch(entry, values);
+        edit::patch_dialog(entry, values, &mut reply);
+        reply
     }
 }
 
-/// Every gear entry name, as in plugin.json (the calculators follow them, see `CALCULATORS`).
+/// Every gear entry name, as in plugin.json (there `edit::ENTRY` and then `CALCULATORS` follow).
 pub const ENTRIES: [&str; 8] = ["spur", "helical", "herringbone", "internal", "rack", "bevel", "worm", "worm-wheel"];
 
 /// The calculator entries: they compute from numbers and make no host call.
@@ -54,40 +63,39 @@ pub fn execute<H: Host>(host: &mut H, entry: &str, params: &Value) -> Result<Val
     if entry == center::ENTRY {
         return center::calculate(params);
     }
-    if !ENTRIES.contains(&entry) {
-        return Err(invalid("entry", format!("there is no entry `{entry}`")));
+    if entry == edit::ENTRY {
+        return edit::open(host);
     }
-    // A recommended preset replaces the governed fields with the values it works out from the
-    // module, whatever was sent for them.
-    let preset = Preset::read(params.get(presets::FIELD)).map_err(|r| invalid(presets::FIELD, r))?;
-    let rec = match preset {
-        Preset::Custom => None,
-        _ => presets::recommended(preset, Params(params).num("module", 2.0, 0.05, 100.0)?),
-    };
-    let mut adjusted = params.clone();
-    if let Some(rec) = &rec {
-        if adjusted.is_null() {
-            adjusted = json!({});
-        }
-        for f in presets::governed(entry) {
-            adjusted[*f] = json!(rec.get(f).unwrap());
-        }
-    }
-    let params = &adjusted;
     let p = Params(params);
-    let placed = placement::read(host, params)?;
-    let mut ctx = Ctx { host, features: Vec::new(), frame: placed.frame.clone() };
-    let mut summary = match entry {
-        "spur" => cylindrical(&mut ctx, &p, Style::Straight, "Spur Gear"),
-        "helical" => cylindrical(&mut ctx, &p, Style::Helical, "Helical Gear"),
-        "herringbone" => cylindrical(&mut ctx, &p, Style::Herringbone, "Herringbone Gear"),
-        "internal" => internal(&mut ctx, &p),
-        "rack" => rack(&mut ctx, &p),
-        "bevel" => bevel(&mut ctx, &p),
-        "worm" => worm(&mut ctx, &p),
-        "worm-wheel" => worm_wheel(&mut ctx, &p),
-        _ => unreachable!(),
-    }?;
+    let (preset, recommended) = read_preset(entry, params)?;
+    // The record of the gear to edit, or `None` for a new gear.
+    let id = p.int(edit::GEAR, 0, 0, u32::MAX)?;
+    let keep = p.flag(edit::KEEP, true)?;
+    let edited = if id > 0 { Some(edit::find(host, entry, params, id.into(), keep)?) } else { None };
+    let placed = match &edited {
+        Some(gear) if keep => gear.placement.clone(),
+        _ => placement::read(host, params)?,
+    };
+    let plan = plan(entry, params, &placed.frame)?;
+    let mut summary = plan.summary.clone();
+    let (body, id) = if let Some(gear) = edited {
+        summary["edited"] = json!(true);
+        (gear.update(host, &plan, params, (!keep).then_some(&placed))?, Some(id.into()))
+    } else {
+        let gear = make(host, &plan)?;
+        let id = edit::remember(host, entry, params, &placed, &plan.label, &gear)?;
+        (gear.body, id)
+    };
+    let mut notes = plan.notes;
+    match id {
+        Some(id) => summary[edit::GEAR] = json!(id),
+        None => notes.push(format!("This gear can't be edited later: {}", edit::NEWER)),
+    }
+    for n in &notes {
+        host.log(n);
+    }
+    summary["body"] = json!(body);
+    summary["notes"] = json!(notes);
     let round = |v: [f64; 3]| v.map(|x| mm(x) + 0.0);
     summary["placement"] = json!({
         "origin": round(placed.frame.o),
@@ -96,10 +104,45 @@ pub fn execute<H: Host>(host: &mut H, entry: &str, params: &Value) -> Result<Val
         "axis_from": placed.axis_from,
     });
     summary["preset"] = json!(preset.name());
-    if let Some(rec) = &rec {
+    if let Some(rec) = &recommended {
         summary["recommended"] = rec.to_json(entry);
     }
     Ok(summary)
+}
+
+/// The preset, and the values it recommends (worked out from the module).
+fn read_preset(entry: &str, params: &Value) -> Result<(Preset, Option<Recommended>), Fail> {
+    if !ENTRIES.contains(&entry) {
+        return Err(invalid("entry", format!("there is no entry `{entry}`")));
+    }
+    let preset = Preset::read(params.get(presets::FIELD)).map_err(|r| invalid(presets::FIELD, r))?;
+    let rec = match preset {
+        Preset::Custom => None,
+        _ => presets::recommended(preset, Params(params).num("module", 2.0, 0.05, 100.0)?),
+    };
+    Ok((preset, rec))
+}
+
+/// Works out a gear, without any host call. A recommended preset replaces the fields it governs,
+/// whatever was sent for them.
+pub fn plan(entry: &str, params: &Value, frame: &Frame) -> Result<Plan, Fail> {
+    let mut adjusted = if params.is_null() { json!({}) } else { params.clone() };
+    if let (_, Some(rec)) = read_preset(entry, params)? {
+        for f in presets::governed(entry) {
+            adjusted[*f] = json!(rec.get(f).unwrap());
+        }
+    }
+    let p = Params(&adjusted);
+    match entry {
+        "spur" => cylindrical(frame, &p, Style::Straight, "Spur Gear"),
+        "helical" => cylindrical(frame, &p, Style::Helical, "Helical Gear"),
+        "herringbone" => cylindrical(frame, &p, Style::Herringbone, "Herringbone Gear"),
+        "internal" => internal(frame, &p),
+        "rack" => rack(frame, &p),
+        "bevel" => bevel(frame, &p),
+        "worm" => worm(frame, &p),
+        _ => worm_wheel(frame, &p),
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -146,95 +189,6 @@ impl Params<'_> {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Feature plumbing
-
-struct Ctx<'h, H: Host> {
-    host: &'h mut H,
-    /// Ids of every feature made, for the timeline group.
-    features: Vec<Value>,
-    /// Where the gear is built: every sketch plane and axis below is in this frame.
-    frame: Frame,
-}
-
-impl<H: Host> Ctx<'_, H> {
-    /// Adds a finished sketch and returns its feature id.
-    fn sketch(&mut self, sketch: Sketch) -> Result<Value, Fail> {
-        let reply = self.host.run("timeline.add", &json!({"feature": sketch.feature(&self.frame)}))?;
-        if let Some(e) = reply.get("error").filter(|e| !e.is_null()) {
-            return Err(Fail::Unsupported(format!("the sketch could not be added: {e}")));
-        }
-        let id = reply.get("feature").cloned().ok_or_else(|| Fail::Unsupported("timeline.add returned no feature id".into()))?;
-        self.features.push(id.clone());
-        Ok(id)
-    }
-
-    /// The gear's axis, as `solid.revolve` takes one.
-    fn axis(&self) -> Value {
-        if self.frame.is_world() {
-            json!("Z")
-        } else {
-            json!({"origin": self.frame.o, "dir": self.frame.w})
-        }
-    }
-
-    /// Runs a feature command and returns its reply.
-    fn feature(&mut self, command: &str, args: Value) -> Result<Value, Fail> {
-        let reply = self.host.run(command, &args)?;
-        if let Some(id) = reply.get("feature").filter(|v| !v.is_null()) {
-            self.features.push(id.clone());
-        }
-        if let Some(w) = reply.get("warning").and_then(Value::as_str) {
-            self.host.log(&format!("{command}: {w}"));
-        }
-        Ok(reply)
-    }
-
-    /// The name of the body a feature made.
-    fn new_body(reply: &Value) -> Result<String, Fail> {
-        reply["created_bodies"]
-            .get(0)
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| Fail::Unsupported("no body was created".into()))
-    }
-
-    /// Names the body, tidies the timeline and frames the result.
-    fn finish(&mut self, body: String, name: &str, mut summary: Value, notes: Vec<String>) -> Result<Value, Fail> {
-        self.host.progress(0.95, "Finishing");
-        let reply = self.host.run("body.rename", &json!({"bodies": [body], "name": name}))?;
-        // The reply names the body as it ended up ("Spur Gear m2 z20 (2)" when the name was taken).
-        let named = find_name(&reply).unwrap_or_else(|| name.to_owned());
-        if self.features.len() > 1 {
-            self.host.run("timeline.group", &json!({"name": name, "features": self.features}))?;
-        }
-        self.host.run("view.fit", &json!({}))?;
-        for n in &notes {
-            self.host.log(n);
-        }
-        summary["body"] = json!(named);
-        summary["notes"] = json!(notes);
-        Ok(summary)
-    }
-}
-
-/// The new name in a `body.rename` reply, whichever of its shapes it has.
-fn find_name(reply: &Value) -> Option<String> {
-    for key in ["names", "bodies", "renamed"] {
-        if let Some(first) = reply.get(key).and_then(|v| v.get(0)) {
-            if let Some(s) = first.as_str() {
-                return Some(s.to_owned());
-            }
-            for inner in ["name", "to", "new"] {
-                if let Some(s) = first.get(inner).and_then(Value::as_str) {
-                    return Some(s.to_owned());
-                }
-            }
-        }
-    }
-    reply.get("name").and_then(Value::as_str).map(str::to_owned)
-}
-
 fn mm(v: f64) -> f64 {
     (v * 1e4).round() / 1e4
 }
@@ -244,12 +198,17 @@ fn fmt(v: f64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
+// ---------------------------------------------------------------------------------------------
+// Steps that several gears share
+
 /// A straight path up the Z axis from `z0` to `z1`, as a sketch on the XZ plane.
 fn axis_path(name: String, z0: f64, z1: f64) -> (Sketch, String) {
     let mut s = Sketch::new(name, Plane::Axial(0.0));
     let id = s.line((0.0, z0), (0.0, z1));
     (s, id)
 }
+
+const TOOTH: &str = "Computing the tooth profile";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Style {
@@ -258,56 +217,61 @@ enum Style {
     Herringbone,
 }
 
-/// Builds a prismatic or twisted body from a section drawn by `draw(sketch, turn)`: `turn` is
-/// how far the section is turned about Z (radians, counter-clockwise from above). `twist` is the
-/// turn over the whole `width`, positive for a right-hand helix.
-fn body_from_section<H: Host>(ctx: &mut Ctx<H>, label: &str, style: Style, width: f64, twist: f64, draw: &dyn Fn(&mut Sketch, f64)) -> Result<String, Fail> {
-    let mut section = Sketch::new(format!("{label} Profile"), Plane::Xy);
-    draw(&mut section, 0.0);
-    let section = ctx.sketch(section)?;
+/// The steps of a prismatic or twisted body from a section drawn by `draw(sketch, turn)`: `turn`
+/// is how far the section is turned about Z (radians, counter-clockwise from above). `twist` is
+/// the turn over the whole `width`, positive for a right-hand helix.
+fn section_steps(frame: &Frame, label: &str, style: Style, width: f64, twist: f64, draw: &dyn Fn(&mut Sketch, f64)) -> Vec<Step> {
+    let section = |name: &str, plane: Plane, turn: f64| {
+        let mut s = Sketch::new(format!("{label} {name}"), plane);
+        draw(&mut s, turn);
+        s.feature(frame)
+    };
+    let degrees = |turn: f64| format!("{:.9} deg", turn.to_degrees());
     match style {
-        Style::Straight => {
-            ctx.host.progress(0.3, "Extruding");
-            let r = ctx.feature("solid.extrude", json!({"sketch": section, "distance": width, "operation": "new", "name": label}))?;
-            Ctx::<H>::new_body(&r)
-        }
+        Style::Straight => vec![
+            Step::sketch("profile sketch", section("Profile", Plane::Xy, 0.0)).progress(0.05, TOOTH),
+            Step::solid("extrude", "solid.extrude", json!({"sketch": made("profile sketch"), "distance": width, "operation": "new", "name": label}))
+                .progress(0.3, "Extruding"),
+        ],
         Style::Helical => {
             let (path, line) = axis_path(format!("{label} Axis"), 0.0, width);
-            let path = ctx.sketch(path)?;
-            ctx.host.progress(0.3, "Sweeping with twist");
-            let r = ctx.feature(
-                "solid.sweep",
-                json!({"sketch": section, "path_sketch": path, "path": [line],
-                       "twist": format!("{:.9} deg", twist.to_degrees()), "operation": "new", "name": label}),
-            )?;
-            Ctx::<H>::new_body(&r)
+            vec![
+                Step::sketch("profile sketch", section("Profile", Plane::Xy, 0.0)).progress(0.05, TOOTH),
+                Step::sketch("path sketch", path.feature(frame)),
+                Step::solid(
+                    "sweep",
+                    "solid.sweep",
+                    json!({"sketch": made("profile sketch"), "path_sketch": made("path sketch"), "path": [line],
+                           "twist": degrees(twist), "operation": "new", "name": label}),
+                )
+                .progress(0.3, "Sweeping with twist"),
+            ]
         }
         Style::Herringbone => {
-            let half = width / 2.0;
-            let turn = twist / 2.0;
-            let (path, line) = axis_path(format!("{label} Axis A"), 0.0, half);
-            let path = ctx.sketch(path)?;
-            ctx.host.progress(0.2, "Sweeping the lower half");
-            let r = ctx.feature(
-                "solid.sweep",
-                json!({"sketch": section, "path_sketch": path, "path": [line],
-                       "twist": format!("{:.9} deg", turn.to_degrees()), "operation": "new", "name": format!("{label} A")}),
-            )?;
-            let body = Ctx::<H>::new_body(&r)?;
-            // The upper half starts from the section as the lower half left it, and turns back.
-            let mut mid = Sketch::new(format!("{label} Profile B"), Plane::XyAt(half));
-            draw(&mut mid, turn);
-            let mid = ctx.sketch(mid)?;
-            let (path, line) = axis_path(format!("{label} Axis B"), half, width);
-            let path = ctx.sketch(path)?;
-            ctx.host.progress(0.55, "Sweeping and joining the upper half");
-            ctx.feature(
-                "solid.sweep",
-                json!({"sketch": mid, "path_sketch": path, "path": [line],
-                       "twist": format!("{:.9} deg", (-turn).to_degrees()), "operation": "join",
-                       "targets": [body], "name": format!("{label} B")}),
-            )?;
-            Ok(body)
+            let (half, turn) = (width / 2.0, twist / 2.0);
+            let (lower, lower_line) = axis_path(format!("{label} Axis A"), 0.0, half);
+            let (upper, upper_line) = axis_path(format!("{label} Axis B"), half, width);
+            vec![
+                Step::sketch("lower profile sketch", section("Profile", Plane::Xy, 0.0)).progress(0.05, TOOTH),
+                Step::sketch("lower path sketch", lower.feature(frame)),
+                Step::solid(
+                    "lower sweep",
+                    "solid.sweep",
+                    json!({"sketch": made("lower profile sketch"), "path_sketch": made("lower path sketch"), "path": [lower_line],
+                           "twist": degrees(turn), "operation": "new", "name": format!("{label} A")}),
+                )
+                .progress(0.2, "Sweeping the lower half"),
+                // The upper half starts from the section as the lower half left it, and turns back.
+                Step::sketch("upper profile sketch", section("Profile B", Plane::XyAt(half), turn)),
+                Step::sketch("upper path sketch", upper.feature(frame)),
+                Step::solid(
+                    "upper sweep",
+                    "solid.sweep",
+                    json!({"sketch": made("upper profile sketch"), "path_sketch": made("upper path sketch"), "path": [upper_line],
+                           "twist": degrees(-turn), "operation": "join", "targets": [BODY], "name": format!("{label} B")}),
+                )
+                .progress(0.55, "Sweeping and joining the upper half"),
+            ]
         }
     }
 }
@@ -364,16 +328,18 @@ impl Bore {
         }
     }
 
-    /// Cuts the keyway along +Y through a body that stands on the XY plane.
-    fn cut_keyway<H: Host>(&self, ctx: &mut Ctx<H>, label: &str, body: &str) -> Result<(), Fail> {
-        let Some((w, t2)) = self.keyway else { return Ok(()) };
+    /// The steps that cut the keyway, if there is one, along +Y through a body that stands on
+    /// the XY plane.
+    fn keyway_steps(&self, frame: &Frame, label: &str) -> Vec<Step> {
+        let Some((w, t2)) = self.keyway else { return Vec::new() };
         let top = self.diameter / 2.0 + t2;
         let mut s = Sketch::new(format!("{label} Keyway Sketch"), Plane::Xy);
         s.polygon(&[(-w / 2.0, 0.0), (w / 2.0, 0.0), (w / 2.0, top), (-w / 2.0, top)]);
-        let s = ctx.sketch(s)?;
-        ctx.host.progress(0.85, "Cutting the keyway");
-        ctx.feature("solid.extrude", json!({"sketch": s, "through_all": true, "operation": "cut", "targets": [body], "name": format!("{label} Keyway")}))?;
-        Ok(())
+        let cut = json!({"sketch": made("keyway sketch"), "through_all": true, "operation": "cut", "targets": [BODY], "name": format!("{label} Keyway")});
+        vec![
+            Step::sketch("keyway sketch", s.feature(frame)),
+            Step::solid("keyway cut", "solid.extrude", cut).progress(0.85, "Cutting the keyway"),
+        ]
     }
 
     fn summary(&self, out: &mut Value) {
@@ -424,7 +390,7 @@ fn tooth_profile(t: &Tooth) -> Result<(HalfProfile, Dims), Fail> {
     t.profile(N_FILLET, N_FLANK).map_err(Fail::Unsupported)
 }
 
-fn cylindrical<H: Host>(ctx: &mut Ctx<H>, p: &Params, style: Style, kind: &str) -> Result<Value, Fail> {
+fn cylindrical(frame: &Frame, p: &Params, style: Style, kind: &str) -> Result<Plan, Fail> {
     let tr = read_tooth(p, style)?;
     let width = p.num("width", 10.0, 0.1, 5000.0)?;
     let hand = if style == Style::Straight { 1.0 } else { p.hand()? };
@@ -439,12 +405,11 @@ fn cylindrical<H: Host>(ctx: &mut Ctx<H>, p: &Params, style: Style, kind: &str) 
     let twist = hand * width * tr.beta.tan() / dims.r;
     // A tooth centred on +X.
     let phi0 = -PI / z as f64;
-    ctx.host.progress(0.05, "Computing the tooth profile");
-    let body = body_from_section(ctx, &label, style, width, twist, &|s, turn| {
+    let mut steps = section_steps(frame, &label, style, width, twist, &|s, turn| {
         s.gear_outline(&half, z, phi0 + turn, 1.0);
         bore.draw(s);
-    })?;
-    bore.cut_keyway(ctx, &label, &body)?;
+    });
+    steps.extend(bore.keyway_steps(frame, &label));
     let mut out = json!({
         "type": kind,
         "module": tr.mn,
@@ -463,13 +428,13 @@ fn cylindrical<H: Host>(ctx: &mut Ctx<H>, p: &Params, style: Style, kind: &str) 
         out["lead"] = json!(mm(2.0 * PI * dims.r / tr.beta.tan()));
     }
     bore.summary(&mut out);
-    ctx.finish(body, &label, out, dims.notes)
+    Ok(Plan { label, steps, summary: out, notes: dims.notes })
 }
 
 // ---------------------------------------------------------------------------------------------
 // Internal (ring) gear
 
-fn internal<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
+fn internal(frame: &Frame, p: &Params) -> Result<Plan, Fail> {
     let style = match p.choice("tooth_style", &["straight", "helical", "herringbone"])? {
         "helical" => Style::Helical,
         "herringbone" => Style::Herringbone,
@@ -507,11 +472,10 @@ fn internal<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
     let twist = hand * width * beta.tan() / r;
     // A tooth space centred on +X, where a planet's tooth on its +X side fits.
     let phi0 = -PI / z as f64;
-    ctx.host.progress(0.05, "Computing the tooth profile");
-    let body = body_from_section(ctx, &label, style, width, twist, &|s, turn| {
+    let steps = section_steps(frame, &label, style, width, twist, &|s, turn| {
         s.gear_outline(&half, z, phi0 + turn, 1.0);
         s.circle((0.0, 0.0), r_out);
-    })?;
+    });
     let mut out = json!({
         "type": "Internal Gear",
         "module": mn,
@@ -527,13 +491,13 @@ fn internal<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
         out["helix_angle_deg"] = json!(mm(beta.to_degrees()));
         out["hand"] = json!(if hand > 0.0 { "right" } else { "left" });
     }
-    ctx.finish(body, &label, out, notes)
+    Ok(Plan { label, steps, summary: out, notes: notes })
 }
 
 // ---------------------------------------------------------------------------------------------
 // Rack
 
-fn rack<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
+fn rack(frame: &Frame, p: &Params) -> Result<Plan, Fail> {
     let mn = p.num("module", 2.0, 0.05, 100.0)?;
     let n = p.int("teeth", 10, 1, 500)?;
     let width = p.num("width", 10.0, 0.1, 5000.0)?;
@@ -600,23 +564,20 @@ fn rack<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
     }
     s.fit(&[at, (length, z_root)]);
     s.line((length, z_root), (length, 0.0));
-    let section = ctx.sketch(s)?;
-
-    ctx.host.progress(0.3, "Building the rack");
-    let reply = if beta < 1e-9 {
+    let mut steps = vec![Step::sketch("profile sketch", s.feature(frame))];
+    if beta < 1e-9 {
         // The sketch plane's normal is -Y: `negative` runs the rack over 0 <= y <= width.
-        ctx.feature("solid.extrude", json!({"sketch": section, "distance": width, "direction": "negative", "operation": "new", "name": label}))?
+        let args = json!({"sketch": made("profile sketch"), "distance": width, "direction": "negative", "operation": "new", "name": label});
+        steps.push(Step::solid("extrude", "solid.extrude", args).progress(0.3, "Building the rack"));
     } else {
         // A right-hand rack's teeth run towards +X as they go towards +Y.
         let mut path = Sketch::new(format!("{label} Path"), Plane::Xy);
         let line = path.line((0.0, 0.0), (hand * width * beta.tan(), width));
-        let path = ctx.sketch(path)?;
-        ctx.feature(
-            "solid.sweep",
-            json!({"sketch": section, "path_sketch": path, "path": [line], "orientation": "parallel", "operation": "new", "name": label}),
-        )?
-    };
-    let body = Ctx::<H>::new_body(&reply)?;
+        let args = json!({"sketch": made("profile sketch"), "path_sketch": made("path sketch"), "path": [line],
+                          "orientation": "parallel", "operation": "new", "name": label});
+        steps.push(Step::sketch("path sketch", path.feature(frame)).progress(0.3, "Building the rack"));
+        steps.push(Step::solid("sweep", "solid.sweep", args));
+    }
     let mut out = json!({
         "type": "Rack",
         "module": mn,
@@ -631,13 +592,13 @@ fn rack<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
         out["helix_angle_deg"] = json!(mm(beta.to_degrees()));
         out["hand"] = json!(if hand > 0.0 { "right" } else { "left" });
     }
-    ctx.finish(body, &label, out, notes)
+    Ok(Plan { label, steps, summary: out, notes: notes })
 }
 
 // ---------------------------------------------------------------------------------------------
 // Straight bevel gear
 
-fn bevel<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
+fn bevel(frame: &Frame, p: &Params) -> Result<Plan, Fail> {
     let m = p.num("module", 2.0, 0.05, 100.0)?;
     let z = p.int("teeth", 20, 6, 200)?;
     let z_mate = p.int("mate_teeth", 20, 6, 400)?;
@@ -703,35 +664,34 @@ fn bevel<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
 
     // The teeth: every section square to the axis is the same outline, scaled by its distance
     // from the apex. Loft two of them, a little beyond the gear at both ends.
-    ctx.host.progress(0.05, "Computing the tooth profile");
     let h_small = toe_out.1 - 0.25 * m;
     let h_large = h_back + 0.5 * m;
     if h_small <= 0.1 * m {
         return Err(Fail::Unsupported("the face width reaches too close to the cone apex".into()));
     }
     let phi0 = -PI / z as f64;
-    let mut sections = Vec::new();
-    for (name, h) in [("Section Toe", h_small), ("Section Heel", h_large)] {
+    let section = |name: &str, h: f64| {
         let mut s = Sketch::new(format!("{label} {name}"), Plane::XyAt(h_back - h));
         s.gear_outline(&half, z, phi0, h);
-        sections.push(ctx.sketch(s)?);
-    }
-    ctx.host.progress(0.25, "Lofting the teeth");
-    let r = ctx.feature(
-        "solid.loft",
-        json!({"sections": [{"sketch": sections[0]}, {"sketch": sections[1]}], "operation": "new", "name": format!("{label} Teeth")}),
-    )?;
-    let body = Ctx::<H>::new_body(&r)?;
+        s.feature(frame)
+    };
+    let loft = json!({"sections": [{"sketch": made("toe sketch")}, {"sketch": made("heel sketch")}], "operation": "new", "name": format!("{label} Teeth")});
 
     // The blank: front cone, back cone, flat front and back faces, and the bore.
     let rb = bore.diameter / 2.0;
     let zw = |q: (f64, f64)| (q.0, h_back - q.1);
     let mut blank = Sketch::new(format!("{label} Blank"), Plane::Axial(0.0));
     blank.polygon(&[(rb, zw(front).1), zw(front), zw(toe_out), zw(heel_out), zw(back), (rb, 0.0)]);
-    let blank = ctx.sketch(blank)?;
-    ctx.host.progress(0.6, "Cutting to the blank");
-    ctx.feature("solid.revolve", json!({"sketch": blank, "axis": ctx.axis(), "operation": "intersect", "targets": [body], "name": label}))?;
-    bore.cut_keyway(ctx, &label, &body)?;
+    let axis = if frame.is_world() { json!("Z") } else { json!({"origin": frame.o, "dir": frame.w}) };
+    let cut = json!({"sketch": made("blank sketch"), "axis": axis, "operation": "intersect", "targets": [BODY], "name": label});
+    let mut steps = vec![
+        Step::sketch("toe sketch", section("Section Toe", h_small)).progress(0.05, TOOTH),
+        Step::sketch("heel sketch", section("Section Heel", h_large)),
+        Step::solid("loft", "solid.loft", loft).progress(0.25, "Lofting the teeth"),
+        Step::sketch("blank sketch", blank.feature(frame)),
+        Step::solid("revolve", "solid.revolve", cut).progress(0.6, "Cutting to the blank"),
+    ];
+    steps.extend(bore.keyway_steps(frame, &label));
 
     let mut out = json!({
         "type": "Bevel Gear",
@@ -748,7 +708,7 @@ fn bevel<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
         "height": mm(h_back - toe_tip.1),
     });
     bore.summary(&mut out);
-    ctx.finish(body, &label, out, Vec::new())
+    Ok(Plan { label, steps, summary: out, notes: Vec::new() })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -791,7 +751,7 @@ impl WormPair {
 const WORM_HA: f64 = 1.0;
 const WORM_HF: f64 = 1.2;
 
-fn worm<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
+fn worm(frame: &Frame, p: &Params) -> Result<Plan, Fail> {
     let w = WormPair::read(p)?;
     let length = p.num("length", 40.0, 0.5, 5000.0)?;
     let mx = w.mx;
@@ -822,13 +782,14 @@ fn worm<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
     }
     let label = format!("Worm m{} z{}", fmt(mx), w.starts);
 
-    ctx.host.progress(0.05, "Building the shaft");
     let mut core = Sketch::new(format!("{label} Core"), Plane::Xy);
     core.circle((0.0, 0.0), rf);
     bore.draw(&mut core);
-    let core = ctx.sketch(core)?;
-    let r = ctx.feature("solid.extrude", json!({"sketch": core, "distance": length, "operation": "new", "name": format!("{label} Core")}))?;
-    let body = Ctx::<H>::new_body(&r)?;
+    let shaft = json!({"sketch": made("core sketch"), "distance": length, "operation": "new", "name": format!("{label} Core")});
+    let mut steps = vec![
+        Step::sketch("core sketch", core.feature(frame)).progress(0.05, "Building the shaft"),
+        Step::solid("core extrude", "solid.extrude", shaft),
+    ];
 
     // One coil per start, each from the thread's axial section on its own plane through the axis.
     let overlap = (0.2 * mx).min(0.5 * (rf - bore.diameter / 2.0));
@@ -837,14 +798,15 @@ fn worm<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
         let mut s = Sketch::new(format!("{label} Thread Section {}", k + 1), Plane::Axial(angle));
         let (tr, ta) = (half_thick(rf), half_thick(ra));
         s.polygon(&[(rf - overlap, z0 - tr), (rf, z0 - tr), (ra, z0 - ta), (ra, z0 + ta), (rf, z0 + tr), (rf - overlap, z0 + tr)]);
-        let s = ctx.sketch(s)?;
-        ctx.host.progress(0.2 + 0.7 * k as f32 / w.starts as f32, &format!("Thread {} of {}", k + 1, w.starts));
-        ctx.feature(
-            "solid.coil",
-            // The section is drawn on a plane through the gear's axis, which is that sketch's y axis.
-            json!({"sketch": s, "revolutions": turns, "pitch": lead, "axis": {"type": "sketch_axis", "axis": "y"}, "clockwise": w.hand < 0.0,
-                   "operation": "join", "targets": [body], "name": format!("{label} Thread {}", k + 1)}),
-        )?;
+        let (sketch, n) = (format!("thread {} sketch", k + 1), k + 1);
+        // The section is drawn on a plane through the gear's axis, which is that sketch's y axis.
+        let coil = json!({"sketch": made(&sketch), "revolutions": turns, "pitch": lead, "axis": {"type": "sketch_axis", "axis": "y"},
+                          "clockwise": w.hand < 0.0, "operation": "join", "targets": [BODY], "name": format!("{label} Thread {n}")});
+        steps.push(Step::sketch(sketch, s.feature(frame)));
+        steps.push(
+            Step::solid(format!("thread {n} coil"), "solid.coil", coil)
+                .progress(0.2 + 0.7 * k as f32 / w.starts as f32, format!("Thread {n} of {}", w.starts)),
+        );
     }
     let mut out = json!({
         "type": "Worm",
@@ -861,10 +823,10 @@ fn worm<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
         "turns": mm(turns),
     });
     bore.summary(&mut out);
-    ctx.finish(body, &label, out, Vec::new())
+    Ok(Plan { label, steps, summary: out, notes: Vec::new() })
 }
 
-fn worm_wheel<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
+fn worm_wheel(frame: &Frame, p: &Params) -> Result<Plan, Fail> {
     let w = WormPair::read(p)?;
     let z = p.int("teeth", 30, 8, 200)?;
     let width = p.num("width", 12.0, 0.1, 5000.0)?;
@@ -882,12 +844,11 @@ fn worm_wheel<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
     // At a 90° shaft angle the wheel has the worm's hand.
     let twist = w.hand * width * gamma.tan() / dims.r;
     let phi0 = -PI / z as f64;
-    ctx.host.progress(0.05, "Computing the tooth profile");
-    let body = body_from_section(ctx, &label, Style::Helical, width, twist, &|s, turn| {
+    let mut steps = section_steps(frame, &label, Style::Helical, width, twist, &|s, turn| {
         s.gear_outline(&half, z, phi0 + turn, 1.0);
         bore.draw(s);
-    })?;
-    bore.cut_keyway(ctx, &label, &body)?;
+    });
+    steps.extend(bore.keyway_steps(frame, &label));
     let mut out = json!({
         "type": "Worm Wheel",
         "module": w.mx,
@@ -904,5 +865,5 @@ fn worm_wheel<H: Host>(ctx: &mut Ctx<H>, p: &Params) -> Result<Value, Fail> {
         "undercut": dims.undercut,
     });
     bore.summary(&mut out);
-    ctx.finish(body, &label, out, dims.notes)
+    Ok(Plan { label, steps, summary: out, notes: dims.notes })
 }

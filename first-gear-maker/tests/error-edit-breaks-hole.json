@@ -1,0 +1,14 @@
+{
+  "entry": "spur",
+  "design": "gear-with-hole.sc",
+  "params": {
+    "gear": 2,
+    "module": 1,
+    "teeth": 12,
+    "bore": 0
+  },
+  "expect": {
+    "error": "unsupported",
+    "message": "would break `Hole1`"
+  }
+}

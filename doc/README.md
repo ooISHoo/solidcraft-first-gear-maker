@@ -15,6 +15,7 @@ Read from top to bottom, they serve as a basis for building another plugin.
 | [08-using-from-mcp.md](08-using-from-mcp.md) | Using the plugin from an MCP client: finding an entry and its approval with `plugin.tools`, the call through `execute`, placement with selection references, the result, errors, and the command-line equivalent |
 | [09-center-distance.md](09-center-distance.md) | The center distance calculator (a read entry): the formulas per pair, the inputs and outputs, the rack datum, how the result reaches the dialog, and why the last-gear pre-fill was dropped |
 | [10-publishing.md](10-publishing.md) | Publishing on the SolidCraft Workshop: what is known about the Workshop, the listing file, the licence and notices, the release checklist and the first-publication commands |
+| [11-reedit-and-origin-recheck.md](11-reedit-and-origin-recheck.md) | Recheck on SolidCraft 0.53.0: re-editing a gear in place, reading an origin or axis selection, corrected limits, the plan for 0.2.0, and how editing gears (Edit Gear) was implemented and checked, first for the spur gear and then for all types, also in the app |
 
 ## Findings that mattered most
 

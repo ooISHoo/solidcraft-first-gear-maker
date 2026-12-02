@@ -1,0 +1,15 @@
+{
+  "entry": "worm-wheel",
+  "design": "worm-wheel-with-hole.sc",
+  "params": {
+    "teeth": 10,
+    "width": 5,
+    "bore": 6,
+    "keyway": false,
+    "gear": 3
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "can't be removed"
+  }
+}

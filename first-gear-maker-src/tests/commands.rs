@@ -1,6 +1,11 @@
 //! Runs every entry against a recording host: checks the commands each one sends, without
 //! SolidCraft. The real geometry is checked by `solidcraft-cli plugin test` (first-gear-maker/tests).
+//! Editing a gear is in edit.rs.
 
+mod common;
+
+use common::Design;
+use first_gear_maker::edit;
 use first_gear_maker::gears::{execute, Fail, Host, CALCULATORS, ENTRIES};
 use first_gear_maker::presets::{self, Preset};
 use serde_json::{json, Value};
@@ -50,6 +55,9 @@ impl Host for Recorder {
     }
     fn progress(&mut self, _: f32, _: &str) {}
     fn log(&mut self, _: &str) {}
+    fn open_form(&mut self, entry: &str, _: &Value) -> Result<(), Fail> {
+        panic!("no form should open, but {entry} did")
+    }
 }
 
 /// Selection references as a dialog hands them over.
@@ -79,6 +87,11 @@ fn commands(host: &Recorder) -> Vec<&str> {
     host.calls.iter().map(|c| c.0.as_str()).collect()
 }
 
+/// The calls that build something: a gear also keeps a record of its parameters.
+fn building(host: &Recorder) -> Vec<&(String, Value)> {
+    host.calls.iter().filter(|c| !c.0.starts_with("storage.")).collect()
+}
+
 #[test]
 fn every_entry_runs_with_its_defaults() {
     for entry in ENTRIES {
@@ -86,7 +99,10 @@ fn every_entry_runs_with_its_defaults() {
         let summary = result.unwrap_or_else(|e| panic!("{entry}: {e:?}"));
         assert!(summary["body"].is_string(), "{entry}: no body in {summary}");
         assert!(host.calls.len() < 200, "{entry}: {} host calls, the limit is 256", host.calls.len());
-        assert_eq!(*commands(&host).last().unwrap(), "view.fit", "{entry}");
+        assert_eq!(building(&host).last().unwrap().0, "view.fit", "{entry}");
+        let stores = commands(&host).iter().filter(|c| c.starts_with("storage.")).count();
+        assert_eq!(stores, 2, "{entry}");
+        assert!(summary["gear"].as_u64().is_some(), "{entry}: {summary}");
     }
 }
 
@@ -112,6 +128,7 @@ fn only_declared_commands_are_called() {
             used.extend(host.calls.iter().map(|c| c.0.clone()));
         }
     }
+    used.extend(Design::after_every_edit().calls.into_iter().map(|c| c.0));
     for c in &used {
         assert!(declared.contains(&c.as_str()), "`{c}` is called but not in plugin.json runtime.commands");
     }
@@ -120,7 +137,7 @@ fn only_declared_commands_are_called() {
     }
     // The entries of the manifest are the entries of the code.
     let names: Vec<&str> = manifest["runtime"]["entries"].as_array().unwrap().iter().map(|e| e["name"].as_str().unwrap()).collect();
-    let all: Vec<&str> = ENTRIES.iter().chain(CALCULATORS.iter()).copied().collect();
+    let all: Vec<&str> = ENTRIES.iter().chain([&edit::ENTRY]).chain(CALCULATORS.iter()).copied().collect();
     assert_eq!(names, all);
 }
 
@@ -416,7 +433,7 @@ fn a_preset_builds_what_its_values_build_by_hand() {
                 let (manual, h2) = run(entry, by_hand(entry, preset, module));
                 let s = with_preset.unwrap_or_else(|e| panic!("{entry} {name} m{module}: {e:?}"));
                 manual.unwrap();
-                assert_eq!(h1.calls, h2.calls, "{entry} {name} m{module}: the preset built something else");
+                assert_eq!(building(&h1), building(&h2), "{entry} {name} m{module}: the preset built something else");
                 assert_eq!(s["preset"], name);
                 assert_eq!(s["recommended"], presets::recommended(preset, module).unwrap().to_json(entry), "{entry}");
                 let keys: Vec<&String> = s["recommended"].as_object().unwrap().keys().collect();
@@ -455,7 +472,7 @@ fn custom_or_no_preset_changes_nothing() {
         c["preset"] = json!("custom");
         let (custom, h2) = run(entry, c);
         let (mut plain, mut custom) = (plain.unwrap(), custom.unwrap());
-        assert_eq!(h1.calls, h2.calls, "{entry}");
+        assert_eq!(building(&h1), building(&h2), "{entry}");
         assert_eq!(plain["preset"], "custom");
         assert!(plain.get("recommended").is_none() && custom.get("recommended").is_none());
         plain.as_object_mut().unwrap().remove("preset");

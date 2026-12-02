@@ -1,0 +1,75 @@
+{
+  "entry": "worm-wheel",
+  "design": "worm-wheel-with-hole.sc",
+  "params": {
+    "teeth": 11,
+    "width": 7,
+    "bore": 6,
+    "keyway": true,
+    "module": 2.2,
+    "gear": 3
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Worm Wheel m2.2 z11",
+        "bore_diameter": 6.0,
+        "center_distance": 23.1,
+        "hand": "right",
+        "helix_angle_deg": 5.7106,
+        "keyway": {
+          "hub_depth": 1.0,
+          "width": 2.0
+        },
+        "module": 2.2,
+        "pitch_diameter": 24.2,
+        "placement": {
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "axis_from": "z",
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position_from": "origin"
+        },
+        "preset": "custom",
+        "ratio": 11.0,
+        "root_diameter": 18.92,
+        "starts": 1,
+        "teeth": 11,
+        "tip_diameter": 28.6,
+        "type": "Worm Wheel",
+        "undercut": true,
+        "width": 7.0,
+        "edited": true
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "name": "Worm Wheel m2.2 z11",
+          "volume_mm3": 2895.359,
+          "bbox": {
+            "min": [
+              -14.066,
+              -14.2895,
+              0.0
+            ],
+            "max": [
+              14.3,
+              14.2339,
+              7.0
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

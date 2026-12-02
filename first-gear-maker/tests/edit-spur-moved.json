@@ -1,0 +1,58 @@
+{
+  "entry": "spur",
+  "design": "gear-with-hole.sc",
+  "params": {
+    "gear": 2,
+    "keep_placement": false,
+    "position": [
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    "module": 2,
+    "teeth": 20,
+    "width": 10,
+    "bore": 0
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Spur Gear m2 z20",
+        "gear": 2,
+        "edited": true,
+        "placement": {
+          "origin": [
+            3,
+            0,
+            0
+          ],
+          "position_from": "point"
+        }
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "name": "Spur Gear m2 z20",
+          "volume_mm3": 12301.3,
+          "bbox": {
+            "min": [
+              -19,
+              -22,
+              0
+            ],
+            "max": [
+              25,
+              22,
+              10
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}

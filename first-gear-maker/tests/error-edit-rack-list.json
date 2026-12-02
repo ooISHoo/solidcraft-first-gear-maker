@@ -1,0 +1,14 @@
+{
+  "entry": "rack",
+  "design": "rack-with-hole.sc",
+  "params": {
+    "teeth": 3,
+    "width": 6,
+    "helix_angle": 0,
+    "gear": 3
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "straight rack can't be made helical"
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "id": "edit-probe",
+  "name": "Edit Probe",
+  "version": "0.1.0",
+  "description": "Experiment: read the selection, keep parameters in the design, reopen a filled form.",
+  "capabilities": [
+    "commands@0.2",
+    "forms@0.1",
+    "storage@0.1"
+  ],
+  "min_host_version": "0.50.0",
+  "runtime": {
+    "module": "edit-probe.wasm",
+    "data_format": 1,
+    "commands": [
+      "inspect.measure",
+      "selection.get",
+      "solid.cylinder",
+      "storage.get",
+      "storage.patch",
+      "timeline.edit"
+    ],
+    "entries": [
+      {
+        "name": "look",
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Look at Selection"
+          }
+        ],
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "make",
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Make Cylinder"
+          }
+        ],
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "size": {
+              "type": "number",
+              "title": "Height",
+              "default": 10,
+              "unit": "mm"
+            },
+            "x": {
+              "type": "number",
+              "title": "X",
+              "default": 0,
+              "unit": "mm"
+            },
+            "y": {
+              "type": "number",
+              "title": "Y",
+              "default": 0,
+              "unit": "mm"
+            },
+            "z": {
+              "type": "number",
+              "title": "Z",
+              "default": 0,
+              "unit": "mm"
+            },
+            "op": {
+              "type": "integer",
+              "title": "Operation (0 = new)",
+              "default": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "edit",
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Edit Cylinder"
+          }
+        ],
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "here",
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Cylinder Here"
+          }
+        ],
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ],
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 32,
+      "deadline_ms": 10000
+    }
+  }
+}

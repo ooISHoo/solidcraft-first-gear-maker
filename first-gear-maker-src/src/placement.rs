@@ -28,7 +28,7 @@ fn invalid(field: &str, reason: impl Into<String>) -> Fail {
     Fail::Invalid { field: field.into(), reason: reason.into() }
 }
 
-fn v3(v: &Value) -> Option<V3> {
+pub(crate) fn v3(v: &Value) -> Option<V3> {
     let a = v.as_array()?;
     Some([a.first()?.as_f64()?, a.get(1)?.as_f64()?, a.get(2)?.as_f64()?])
 }
@@ -157,6 +157,7 @@ enum AxisItem<'a> {
 }
 
 /// Where the gear goes and what decided it.
+#[derive(Clone)]
 pub struct Placement {
     pub frame: Frame,
     pub position_from: String,

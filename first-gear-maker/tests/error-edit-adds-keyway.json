@@ -1,0 +1,13 @@
+{
+  "entry": "spur",
+  "design": "gear-with-hole.sc",
+  "params": {
+    "gear": 2,
+    "bore": 10,
+    "keyway": true
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "a keyway can't be added to this gear"
+  }
+}

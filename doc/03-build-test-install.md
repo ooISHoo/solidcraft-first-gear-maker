@@ -24,7 +24,7 @@ a component that imports `wasi:*` is rejected. `cargo-component` is not needed e
 It does the following, in this order:
 
 1. `python tools/make_icons.py` … `first-gear-maker/icons/*.svg`
-2. `python tools/make_manifest.py` … `first-gear-maker/plugin.json` (an error if it exceeds 16 KiB)
+2. `python tools/make_manifest.py` … `first-gear-maker/plugin.json` (an error if it exceeds 64 KiB)
 3. `cargo test` (native. It checks the tooth-profile calculation and the command sequence each entry sends)
 4. `cargo build --release --target wasm32-unknown-unknown`
 5. `wasm-tools component new …/first_gear_maker.wasm -o first-gear-maker/first-gear-maker.wasm`
@@ -93,6 +93,22 @@ How to write a case (one case per file):
 - To check an error, use `"expect": {"error": "invalid_input", "message": "text the error must contain"}`.
   `message` is matched against the text of the `reason` the plugin returned (the field name is not included).
 
+- The design may hold the plugin's own data. `gear-with-hole.sc` has a recorded spur gear (feature 2) and a later hole. The
+  spur gear's editing cases start from it, and their expected values are written by hand. `<entry>-with-hole.sc` is the
+  same for each of the other seven types. **`python tools/make_fixtures.py` writes all eight designs, saved without the
+  cache, and the cases `edit-<entry>` and `error-edit-<entry>-list` of the seven types** (build the plugin first). It
+  measures the expected volume and box on a newly made gear with the same hole. Run it again when the records or the
+  gears' features change.
+
+`python tools/check_edit.py` covers what one run per case can't: edit after edit, undo and redo, save and reopen, and
+whether a refused run left everything as it was. It drives `solidcraft-cli mcp --headless`, whose session goes on after a
+refused command (a `solidcraft-cli run` script stops there). The checks and their results are in
+[11](11-reedit-and-origin-recheck.md#10-all-gear-types).
+
+`python tools/compare_calls.py` shows that new gears are still made in the same way: it runs the released code and the
+present code natively with the same parameters and compares every call. `cargo test` compiles the tests with optimisation,
+since some of them try every field of every gear.
+
 To look at the results:
 
 ```powershell
@@ -135,20 +151,20 @@ solidcraft-cli run run.json --results --save gear.sc
 
 ## Install
 
-Desktop app: choose `dist/first-gear-maker-0.1.1.zip` in **Preferences › Plugins › Install plugin…**.
+Desktop app: choose `dist/first-gear-maker-0.2.0.zip` in **Preferences › Plugins › Install plugin…**.
 The confirmation screen shows the requested permissions (none for this plugin); click **Install**. No restart is needed, and
 a **Gears** button appears in the Plugins group of the Model tab.
 
 To do it with a command (no dialog appears):
 
 ```powershell
-solidcraft-cli --keep-plugin-approvals exec plugin.install '{"path":"dist/first-gear-maker-0.1.1.zip","dry_run":true}'
+solidcraft-cli --keep-plugin-approvals exec plugin.install '{"path":"dist/first-gear-maker-0.2.0.zip","dry_run":true}'
 ```
 
 Then do the real install, adding the `approval` and `archive` from the `dry_run` response:
 
 ```powershell
-solidcraft-cli --keep-plugin-approvals exec plugin.install '{"path":"dist/first-gear-maker-0.1.1.zip","approval":"…","archive":"…","approve":{}}'
+solidcraft-cli --keep-plugin-approvals exec plugin.install '{"path":"dist/first-gear-maker-0.2.0.zip","approval":"…","archive":"…","approve":{}}'
 ```
 
 - The form above is for PowerShell 7 (a `"` inside single quotes is passed through as is). In Windows PowerShell 5.1 it must be escaped as `\"`.

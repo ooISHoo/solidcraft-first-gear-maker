@@ -1,7 +1,7 @@
 """Writes first-gear-maker/plugin.json.
 
-The manifest is generated because its eight dialogs share most of their fields, and because
-SolidCraft refuses a plugin.json over 16 KiB: this script keeps it compact and checks the size.
+The manifest is generated because its eight gear dialogs share most of their fields. SolidCraft
+refuses a plugin.json over 64 KiB: this script keeps it compact and checks the size.
 
     python tools/make_manifest.py
 """
@@ -9,9 +9,10 @@ import json
 import os
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "first-gear-maker", "plugin.json")
-VERSION = "0.1.1"
+VERSION = "0.2.0"
 DETAIL = "Tooth details"
 PLACE = "Placement"
+LIMIT = 64 * 1024  # bytes
 
 
 def num(title, default, lo, hi, unit=None, **more):
@@ -71,6 +72,12 @@ DEFS = {
     "addendum": num("Addendum coefficient", 1, 0.3, 2),
     "dedendum": num("Dedendum coefficient", 1.25, 0.3, 2.5),
     "root_fillet": num("Root fillet coefficient", 0.38, 0, 0.6),
+    # Last in the gear dialogs (src/edit.rs). `gear` must stay a visible
+    # field: Edit Gear passes the gear's id in it, and without the id Apply would make another gear.
+    "gear": {"type": "integer", "title": "Gear to edit (0 = new)", "default": 0, "minimum": 0,
+             "description": "Edit Gear fills in the number of the feature that makes the gear's body", "x-solidcraft-section": "Editing"},
+    "keep_placement": {"type": "boolean", "title": "Keep placement", "default": True,
+                       "description": "For editing: turn off to move the gear to the placement above (nothing picked: the origin)"},
 }
 
 
@@ -99,6 +106,7 @@ PLACEMENT = [("position", ref("position")), ("axis", ref("axis")), ("axis_defaul
 RACK_PLACEMENT = [("position", ref("position", title="Position (end of the rack)")), ("axis", ref("axis", title="Tooth direction")),
                   ("axis_default", ref("axis_default", title="Default tooth direction")), ("flip_axis", ref("flip_axis", title="Flip tooth direction"))]
 CYLINDRICAL_DETAILS = tooth_details("pressure_angle", "profile_shift", "backlash", "addendum", "dedendum", "root_fillet")
+EDITING = [("gear", ref("gear")), ("keep_placement", ref("keep_placement"))]
 HELIX = [("helix_angle", ref("helix_angle")), ("hand", ref("hand"))]
 BORE = [("bore", ref("bore")), ("keyway", ref("keyway"))]
 STYLE_IS_TWISTED = {"x-solidcraft-visible-when": {"field": "tooth_style", "in": ["helical", "herringbone"]}}
@@ -183,33 +191,43 @@ CENTER_FIELDS = [
     ("result_notes", output("Notes", description="Short codes; Run shows the notes")),
 ]
 TITLES = {"spur": "Spur gear", "helical": "Helical gear", "herringbone": "Herringbone gear", "internal": "Internal gear", "rack": "Rack",
-          "bevel": "Bevel gear", "worm": "Worm", "worm-wheel": "Worm wheel"}
+          "bevel": "Bevel gear", "worm": "Worm", "worm-wheel": "Worm wheel", "center-distance": "Center distance", "edit-gear": "Edit gear"}
 
 COMMANDS = ["inspect.measure", "model.edges", "model.faces", "sketch.inspect", "timeline.add", "solid.extrude", "solid.sweep", "solid.loft", "solid.revolve", "solid.coil",
-            "body.rename", "timeline.group", "view.fit"]
+            "body.rename", "timeline.group", "view.fit",
+            # The records of the gears, and editing a gear (src/edit.rs).
+            "storage.get", "storage.patch", "selection.get", "document.inspect", "component.list", "timeline.inspect", "timeline.rollback", "timeline.redefine", "timeline.move_many",
+            "timeline.dependents", "timeline.delete", "timeline.rename"]
+
+
+def entry(name, effect, icon, fields, **more):
+    """The name of the `menu` slot is what the app shows for the entry: in the menu, on the ribbon
+    and on its dialog. A menu other than File and Help gets no item of its own (doc/11)."""
+    title = TITLES[name]
+    return {"name": name, "slots": [{"kind": "menu", "name": title.title()}], "effect": effect, **more,
+            "input_schema": schema(icon, fields, title)}
 
 
 def manifest():
     entries = []
     for name, job, icon, fields in ENTRIES:
         at = [k for k, _ in fields].index("module") + 1
-        fields = fields[:at] + [("preset", ref("preset"))] + fields[at:]
-        e = {"name": name, "effect": "edit", "dialog_hook": True, "input_schema": schema(icon, fields, TITLES[name])}
-        if job:
-            e["job"] = True
-        entries.append(e)
-    entries.append({"name": "center-distance", "effect": "read", "dialog_hook": True,
-                    "input_schema": schema("center_distance", CENTER_FIELDS, "Center distance")})
+        fields = fields[:at] + [("preset", ref("preset"))] + fields[at:] + EDITING
+        more = {"job": True} if job else {}
+        entries.append(entry(name, "edit", icon, fields, dialog_hook=True, **more))
+    entries.append(entry("edit-gear", "edit", "edit_gear", []))
+    entries.append(entry("center-distance", "read", "center_distance", CENTER_FIELDS, dialog_hook=True))
     return {
         "id": "first-gear-maker",
         "name": "First Gear Maker",
         "version": VERSION,
         "description": "Generates involute gears: spur, helical, herringbone, internal, rack, bevel, worm and worm wheel, and calculates center distances.",
-        "capabilities": ["commands@0.2", "dialog@0.1"],
-        "min_host_version": "0.50.0",
+        "capabilities": ["commands@0.2", "dialog@0.1", "forms@0.1", "storage@0.1"],
+        "min_host_version": "0.53.0",
         "$defs": DEFS,
         "runtime": {
             "module": "first-gear-maker.wasm",
+            "data_format": 1,
             "commands": COMMANDS,
             "entries": entries,
             "ribbon_groups": [{"label": "Gears", "icon": "icons/gears.svg", "entries": [e["name"] for e in entries]}],
@@ -221,8 +239,8 @@ def manifest():
 if __name__ == "__main__":
     text = json.dumps(manifest(), ensure_ascii=False, separators=(",", ":"))
     size = len(text.encode("utf-8"))
-    if size > 16 * 1024:
-        raise SystemExit("plugin.json would be %d bytes; SolidCraft refuses more than 16384" % size)
+    if size + 1 > LIMIT:
+        raise SystemExit("plugin.json would be %d bytes; SolidCraft refuses more than %d" % (size + 1, LIMIT))
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text + "\n")
-    print("plugin.json: %d bytes (limit 16384)" % (size + 1))
+    print("plugin.json: %d bytes (limit %d)" % (size + 1, LIMIT))

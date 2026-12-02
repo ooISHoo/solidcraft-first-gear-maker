@@ -1,6 +1,8 @@
 # 06. Investigation of placing a gear by picking a point and an axis in the viewport
 
-Date of investigation: 2026-11-27 / SolidCraft 0.50.0.
+Date of investigation: 2026-11-27 / SolidCraft 0.50.0. Rechecked in the source of 0.53.0 on 2026-12-01: a selection
+field still accepts the same categories. [11](11-reedit-and-origin-recheck.md) describes a possible way around it.
+
 This investigation examined whether the position where a gear is generated can be decided by clicking to pick a "point" and an "axis".
 
 **Conclusion**: It can be done. There is one limitation, however.
@@ -224,6 +226,7 @@ Not included: the rotation angle about the axis (tooth phase), an offset from th
 
 - Whether the plugin can read, with `selection.get` at run time, the selection made before the dialog is opened. If it can,
   it may be possible to pick an origin axis or a construction axis in the browser first and then run the entry.
+  On 0.53.0 this works from an `edit` entry, also in the app, for one pick at a time ([11](11-reedit-and-origin-recheck.md)).
 - Whether conditional display (`x-solidcraft-visible-when`) can be attached to a selection field.
 
 ## 9. Why the axis is specified this way

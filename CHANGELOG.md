@@ -3,6 +3,24 @@
 All notable changes to First Gear Maker. Versions follow [Semantic Versioning](https://semver.org/); the version lives in
 `tools/make_manifest.py` (`VERSION`) and `first-gear-maker-src/Cargo.toml`.
 
+## 0.2.0
+
+Needs SolidCraft 0.53.0 or newer (tested on 0.53.0).
+
+- **Edit Gear** (`edit-gear`): select a gear of any type (its body, a face, an edge or one of its features) and open its
+  dialog filled with its values. Apply changes the gear in place, so later features stay on it.
+- New fields of all eight gear entries, also for scripts: `gear` (the number of the gear to edit, 0 for a new one) and `keep_placement`.
+  The result has the gear's number as `gear`, and `edited: true` after an edit.
+- The plugin now keeps each gear's values in the design (`storage@0.1`). Gears made with 0.1.1 or older have none and
+  cannot be edited. New gears are made with exactly the same steps as before.
+- The entries have display names (Spur Gear, Worm Wheel, Center Distance, ...).
+- New icons for the helical and herringbone gears: a gear with slanted strokes or chevrons instead of a striped
+  rectangle, which looked like a plain rectangle at menu size.
+- Not possible by editing: changes that need other features (adding or removing a keyway, an internal gear's tooth
+  style, a rack between straight and helical, the number of worm starts), and editing copied gears or gears in
+  components.
+- Edit Gear was tried in the desktop app for every type; the detailed checks ran without its window (doc/11).
+
 ## 0.1.1
 
 Needs SolidCraft 0.50.0 or newer (tested on 0.50.0). No change to the plugin's behaviour.

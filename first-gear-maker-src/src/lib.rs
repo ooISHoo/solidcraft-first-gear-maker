@@ -4,15 +4,19 @@
 //! - `sketch`: a finished sketch in SolidCraft's design format, for `timeline.add`.
 //! - `placement`: where the gear goes, from picks in the viewport.
 //! - `gears`: the entries.
+//! - `edit`: editing a gear in place: its record in the design, the update and `edit-gear`.
+//! - `plan`: a gear as a list of steps, and making a new gear from it.
 //! - `presets`: the "Recommended values" dropdown and the dialog hook's reply.
 //! - `center`: the center distance calculator (a read entry) and its result rows.
 //!
 //! Only this file knows about WebAssembly; the rest builds and tests natively.
 
 pub mod center;
+pub mod edit;
 pub mod gears;
 pub mod involute;
 pub mod placement;
+pub mod plan;
 pub mod presets;
 pub mod sketch;
 
@@ -23,7 +27,7 @@ mod guest {
 
     use crate::gears::{self, Fail};
     use craft::plugin::types::{FieldFailure, PluginError};
-    use craft::plugin::{commands, control, log};
+    use craft::plugin::{commands, control, forms, log};
     use serde_json::Value;
 
     struct WasmHost {
@@ -50,6 +54,12 @@ mod guest {
         }
         fn log(&mut self, message: &str) {
             log::log(log::Level::Info, message);
+        }
+        fn open_form(&mut self, entry: &str, params: &Value) -> Result<(), Fail> {
+            forms::open(entry, &params.to_string()).map_err(|e| {
+                self.error = Some(e);
+                Fail::Host
+            })
         }
     }
 

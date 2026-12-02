@@ -21,6 +21,9 @@ impl Host for Recorder {
     }
     fn progress(&mut self, _: f32, _: &str) {}
     fn log(&mut self, _: &str) {}
+    fn open_form(&mut self, entry: &str, _: &Value) -> Result<(), Fail> {
+        panic!("no form should open, but {entry} did")
+    }
 }
 
 fn calc(params: Value) -> Value {

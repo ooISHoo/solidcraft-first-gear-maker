@@ -1,0 +1,74 @@
+{
+  "entry": "bevel",
+  "design": "bevel-with-hole.sc",
+  "params": {
+    "teeth": 12,
+    "mate_teeth": 16,
+    "bore": 6,
+    "keyway": true,
+    "width": 5,
+    "gear": 3
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "apex_height": 19.3,
+        "body": "Bevel Gear m2 z12",
+        "bore_diameter": 6.0,
+        "cone_distance": 20.0,
+        "height": 8.2,
+        "keyway": {
+          "hub_depth": 1.0,
+          "width": 2.0
+        },
+        "mate_teeth": 16,
+        "module": 2.0,
+        "pitch_cone_angle_deg": 36.8699,
+        "pitch_diameter": 24.0,
+        "placement": {
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "axis_from": "z",
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position_from": "origin"
+        },
+        "preset": "custom",
+        "shaft_angle_deg": 90.0,
+        "teeth": 12,
+        "tip_diameter": 27.2,
+        "type": "Bevel Gear",
+        "width": 5.0,
+        "edited": true
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "name": "Bevel Gear m2 z12",
+          "volume_mm3": 1831.41,
+          "bbox": {
+            "min": [
+              -13.6,
+              -13.6,
+              0.0
+            ],
+            "max": [
+              13.6,
+              13.6,
+              8.2
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": 0.0002
+  }
+}
