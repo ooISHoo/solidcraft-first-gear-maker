@@ -149,6 +149,14 @@ so none of them can drift. It checks that every listed `path` exists and is a PN
            {"path": "doc/images/center-distance-dialog.jpg", "role": "image"}, {"path": "doc/images/gears.png", "role": "image"}]}
 ```
 
+**Permissions for capabilities (0.3.0).** The next version asks for `user-storage@0.1` (the values
+used last in the gear dialogs, [12](12-remembering-dialog-values.md)). `tools/make_workshop.py` lists it as
+`user-storage` (its `CAPABILITY_PERMISSIONS`). That name is a guess: on 2026-12-19 none of the 22 plugins on the first page
+of the Workshop's item list (`/api/items`) named it; the permission ids seen there were `commands:<group>`, `clock`, `files:read`, `files:write`,
+`input_folder` and `settings`. If the check "Declared permissions are known" refuses it at publication, take the entry
+out of `CAPABILITY_PERMISSIONS` (the install review in SolidCraft is the binding one) and record here what the Workshop
+accepted.
+
 The zip holds `first-gear-maker/` with `plugin.json`, the component, the icons, `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 SolidCraft accepts the extra text files (`plugin check` on the zip: no problems; `plugin test` on the zip installs it in a
 scratch folder and runs every entry).

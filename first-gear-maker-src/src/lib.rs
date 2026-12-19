@@ -7,6 +7,7 @@
 //! - `edit`: editing a gear in place: its record in the design, the update and `edit-gear`.
 //! - `plan`: a gear as a list of steps, and making a new gear from it.
 //! - `presets`: the "Recommended values" dropdown and the dialog hook's reply.
+//! - `last`: "Start from: Last used": the values a gear entry keeps in the user's settings.
 //! - `center`: the center distance calculator (a read entry) and its result rows.
 //!
 //! Only this file knows about WebAssembly; the rest builds and tests natively.
@@ -15,6 +16,7 @@ pub mod center;
 pub mod edit;
 pub mod gears;
 pub mod involute;
+pub mod last;
 pub mod placement;
 pub mod plan;
 pub mod presets;
@@ -27,7 +29,7 @@ mod guest {
 
     use crate::gears::{self, Fail};
     use craft::plugin::types::{FieldFailure, PluginError};
-    use craft::plugin::{commands, control, forms, log};
+    use craft::plugin::{commands, control, forms, log, user_storage};
     use serde_json::Value;
 
     struct WasmHost {
@@ -61,6 +63,22 @@ mod guest {
                 Fail::Host
             })
         }
+        fn user_get(&mut self, key: &str) -> Option<String> {
+            user_storage::get(key).ok().flatten()
+        }
+        fn user_set(&mut self, key: &str, value: &str) -> Result<(), String> {
+            user_storage::set(key, value).map_err(|e| describe(&e))
+        }
+    }
+
+    /// A host error in words, for a log line.
+    fn describe(e: &PluginError) -> String {
+        match e {
+            PluginError::PermissionDenied(s) | PluginError::LimitExceeded(s) | PluginError::Trap(s) | PluginError::Unsupported(s) => s.clone(),
+            PluginError::CommandFailed(f) => format!("{}: {}", f.command, f.reason),
+            PluginError::InvalidManifest(f) | PluginError::InvalidInput(f) => format!("{}: {}", f.field, f.reason),
+            PluginError::Cancelled => "cancelled".into(),
+        }
     }
 
     struct Plugin;
@@ -83,10 +101,12 @@ mod guest {
     }
 
     impl exports::craft::plugin::dialog_provider::Guest for Plugin {
-        /// The dialog hook: no host calls, just the patch for the current values.
+        /// The dialog hook: the patch for the current values. Its only host call reads the values
+        /// used last, with "Start from: Last used" (user storage is read only in a hook).
         fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
             let values: Value = serde_json::from_str(&values).unwrap_or(Value::Null);
-            Ok(gears::dialog(&entry, &values).to_string())
+            let mut host = WasmHost { error: None };
+            Ok(gears::dialog_hook(&mut host, &entry, &values).to_string())
         }
     }
 

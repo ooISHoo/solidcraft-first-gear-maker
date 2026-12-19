@@ -17,8 +17,11 @@ SolidCraft features, plus a center distance calculator for gear pairs.
 - **Center distance calculator** for external, internal, rack and worm pairs, also with profile shift.
 - **Every gear can be changed later.** Select the gear, choose **Edit Gear**, and its dialog opens with its values. The gear
   is changed in place, so a hole or another later feature stays on it ([limits](#editing-a-gear)).
-- **No permissions.** The plugin reads no files, has no network access and changes no settings. It only builds and changes
-  its gears in the open design, and keeps each gear's values in that design so that the gear can be edited.
+- **Start from the last values.** Each gear dialog can be filled with the values of your last gear of that type, in any
+  design ([Start from](#start-from-the-last-values)).
+- **No access to your files or the network.** The plugin reads and writes no files, has no network access and changes
+  no app settings. It builds and changes its gears in the open design, keeps each gear's values in that design so that
+  the gear can be edited, and keeps the last values of each gear dialog in its own per-user settings.
 
 ![Spur gear dialog with the machining preset and its preview](doc/images/dialog-preview.jpg)
 
@@ -47,8 +50,8 @@ All of them are in the **Gears** dropdown in the Plugins group of the Model tab,
 - **From the SolidCraft Workshop:** the listing page offers "Open in SolidCraft" and a download of the package.
 - **From GitHub:** download `first-gear-maker-<version>.zip` from the repository's
   [Releases](https://github.com/ooISHoo/solidcraft-first-gear-maker/releases) page, then in SolidCraft open
-  **Preferences › Plugins › Install plugin…**, choose the zip and click **Install**. The confirmation screen lists no
-  permissions. A **Gears** button appears in the Plugins group of the Model tab.
+  **Preferences › Plugins › Install plugin…**, choose the zip and click **Install**. The confirmation screen shows what the
+  plugin asks for. A **Gears** button appears in the Plugins group of the Model tab.
 
 Restart SolidCraft after replacing an installed version (the running app keeps the old approval and refuses to run the new
 one until it restarts).
@@ -59,6 +62,7 @@ one until it restarts).
 |---|---|---|
 | 0.50.0 or newer | 0.1.1 | 0.50.0 |
 | 0.53.0 or newer | 0.2.0 | 0.53.0 |
+| 0.53.0 or newer | 0.3.0 | 0.68.0 |
 
 ## Using it
 
@@ -66,13 +70,35 @@ one until it restarts).
    collapsed; spur gears and racks show a live Preview.
 2. **Placement** (optional): click in **Position** and pick a sketch point, a circular edge or cylindrical face (its
    centre), a flat face (where you click) or a straight edge (its midpoint). **Axis** takes a straight or circular edge,
-   a cylindrical or flat face, or a sketch line. With nothing picked the gear is made at the origin; **Default axis**
+   a cylindrical or flat face, or a sketch line. With nothing picked the gear is made at the origin; **Axis if none picked**
    chooses X, Y or Z, and **Flip axis** reverses the direction.
 3. **Recommended values** (right after the module): *Machining (auto)* or *3D printing (auto)* sets the backlash, addendum,
    dedendum and root fillet from the module and hides those fields; the values in use are in the tooltip of the
    Recommended values row and in the result. *Manual* uses what you type. The rules are starting values; see
    [doc/07](doc/07-recommended-values.md).
 4. Click **Run**. The gear can be changed later with **Edit Gear** (below).
+
+### Start from the last values
+
+**Start from**, the first field of every gear dialog, chooses what the dialog is filled with:
+
+- *Defaults* (what every dialog opens with): the plugin's default values.
+- *Last used*: the values of your last successful run of this gear type, for example of the last spur gear. Picks
+  (Position, Axis) are not remembered.
+
+**Fields you already changed in the dialog are not overwritten by *Last used*.** This is how SolidCraft (0.68.0) works:
+a plugin can't fill a field the user has edited. To load all the last values, choose *Last used* before changing
+anything, or click **Restore defaults** first.
+
+The values are kept per user, outside the design: they follow you from one design to the next on this computer, and they
+are not part of undo. Every successful run of a gear entry replaces them: a new gear, an edit with **Edit Gear**, and also
+a run from a script or an AI agent. Preview does not. Uninstalling the plugin in Preferences offers to remove them.
+
+Choosing *Defaults* again puts back the default values in the fields you have not changed. The dialog fills the
+fields from what you choose but can't tell which ones you changed: if you set a field that *Last used* filled back to its
+default value yourself (for example **Recommended values** back to *Manual*), the dialog keeps your value, while the
+hidden fields and the hint of **Recommended values** still follow the remembered one. Choose *Defaults* and set the
+field again in that case. **Start from** is hidden while a gear is edited (the dialog then shows the gear's values).
 
 ### Editing a gear
 
@@ -82,11 +108,12 @@ one until it restarts).
 2. Choose **Gears ▾ › Edit Gear** and click **Run**. You can also select the gear while this dialog is open. The dialog
    that made the gear opens with the gear's values. (Double-clicking one of the gear's features in the timeline opens
    SolidCraft's own editor, not this dialog.)
-3. Change the values and click **Apply**. Leave **Gear to edit** as it is: it holds the gear's number, and with 0 in it
-   you would make a second gear. For spur gears and racks, Preview starts off here, but you can turn it on. The other
-   gears have no Preview.
-4. The gear stays where it is. To move it, turn **Keep placement** off and choose the new placement as for a new gear
-   (nothing picked: the origin). The gear's position and axis are in the result of every run.
+3. Change the values and click **Apply**. The dialog carries the gear's number in a hidden field, so Apply changes this
+   gear instead of making a second one. For spur gears and racks, Preview starts off here, but you can turn it on. The
+   other gears have no Preview.
+4. The gear stays where it is. To move it, turn **Keep placement** off (in the **Editing** section, shown only when a
+   gear is edited) and choose the new placement as for a new gear (nothing picked: the origin). The gear's position and
+   axis are in the result of every run.
 
 **Editing is slow, and this can't be avoided.** An edit takes about 1.1 to 3 times as long as making the gear: seconds
 for small gears, but minutes for large ones (a herringbone gear with 200 teeth and a keyway took 15 minutes). SolidCraft
@@ -136,7 +163,8 @@ the MCP tool `execute`:
             "params": {"module": 2, "teeth": 20, "width": 10, "bore": 0, "preset": "machining"}}}
 ```
 
-The approval changes with every version, so fetch it each time. Scripts and agents can also place a gear at a world
+The approval changes with every version, so fetch it each time. Leave **Start from** (`start_from`) out: it only fills
+the dialog, and a key a script leaves out always takes its default, never a remembered value. Scripts and agents can also place a gear at a world
 coordinate (`"position": [[x, y, z]]`) along a direction (`"axis": [[dx, dy, dz]]`). From the command line use
 `plugin.run`. Details, the result keys and the errors: [doc/08](doc/08-using-from-mcp.md).
 
@@ -149,7 +177,7 @@ coordinate (`"position": [[x, y, z]]`) along a direction (`"axis": [[dx, dy, dz]
 - A gear does not follow the geometry it was placed on if that geometry moves later.
 - Gears made with a sweep, loft or coil leave their sketches visible (hide them in the browser).
 - The origin, origin axes and construction geometry cannot be picked in a dialog (SolidCraft's selection fields don't accept them); the
-  origin axes are in the Default axis dropdown, and scripts can pass them by name ([doc/06](doc/06-point-and-axis-picking.md)).
+  origin axes are in the Axis if none picked dropdown, and scripts can pass them by name ([doc/06](doc/06-point-and-axis-picking.md)).
 - Editing a gear is slow, up to minutes for large gears, and not every change is possible: see
   [Editing a gear](#editing-a-gear). The timeline folder keeps
   the name of the gear as it was first made. If a sketch of the gear is the last feature in a folder of yours, its

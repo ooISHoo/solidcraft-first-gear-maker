@@ -72,6 +72,30 @@ before its first step" (seen 2026-11-27, headless). Eight separate `execute` cal
 dialog hook). For example, the schema's `bore` default is 5 mm for spur, helical, herringbone, bevel and worm wheel
 (a spur gear run without `bore` came back with `bore_diameter: 5.0`, through MCP and through `plugin.run` alike), so pass `"bore": 0` for a gear without a bore.
 
+### `start_from` is for the dialog only: leave it out
+
+(0.3.0; see [12](12-remembering-dialog-values.md).) Every gear entry has a field `start_from`
+(`defaults` / `last`, default `defaults`), shown as **Start from** at the top of its dialog. With *Last used* the dialog
+fills its fields with the values of the user's last successful run of that entry, which the plugin keeps in its own
+per-user settings (`user-storage@0.1`).
+
+- **Scripts and MCP tools should leave `start_from` out.** A call that leaves it out gets `defaults`, and then **a key
+  it leaves out always takes the schema's default, never a remembered value**. The same call makes the same gear on
+  any day, for any user, on any computer.
+- Passing `"start_from": "last"` explicitly makes the dialog hook offer the remembered values for the keys the call
+  leaves out (the keys it passes are kept). That makes the result depend on what the user made last; don't use it
+  unless that is what is wanted.
+- **Why it was built this way.** SolidCraft calls the same dialog hook before a script, `plugin.run` or an MCP tool
+  runs the entry, with the same input as from the dialog, and fills the keys a caller left out with the hook's
+  `default` patches. The hook cannot tell a dialog from a script or an MCP call. Had the dialog been pre-filled with the
+  last values by default, the same call would have made a different gear depending on what the user made last, on
+  another day or computer. A choice that starts at *Defaults* keeps calls reproducible: the remembered values are used
+  only when someone asks for them.
+- Every successful run of a gear entry replaces its remembered values, **runs from scripts and MCP included** (a new gear
+  or an edit with `gear`). So a script changes what the user's next *Last used* fills in. Nothing is kept from a run
+  that fails, and the picks (`position`, `axis`) and `gear`, `keep_placement` and `start_from` are never kept.
+- `start_from` is not kept in a gear's record in the design either, and has no effect on the gear.
+
 ## 4. Place a gear
 
 `position` and `axis` take selection references, in a list of one. A second call in the same session put a worm on
@@ -180,8 +204,9 @@ the number as `gear`. For a spur gear:
 
 Parameter names, defaults and ranges are taken from `first-gear-maker/plugin.json`. Every gear entry also takes `preset`
 (`machining`, `printing`, `custom`; default `custom`, see [07](07-recommended-values.md)) and the placement fields
-`position`, `axis`, `axis_default` (default `auto`) and `flip_axis` (default false), and for editing (0.2.0) `gear`
-(default 0: a new gear) and `keep_placement` (default true). Lengths are in mm, angles in degrees.
+`position`, `axis`, `axis_default` (default `auto`) and `flip_axis` (default false), for editing (0.2.0) `gear`
+(default 0: a new gear) and `keep_placement` (default true), and `start_from` (`defaults` / `last`, default
+`defaults`), which only fills the dialog: leave it out (see [section 3](#start_from-is-for-the-dialog-only-leave-it-out)). Lengths are in mm, angles in degrees.
 
 | Entry | Makes | Main parameters (default, range) |
 |---|---|---|

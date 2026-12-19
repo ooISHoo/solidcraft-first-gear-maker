@@ -16,6 +16,7 @@ Read from top to bottom, they serve as a basis for building another plugin.
 | [09-center-distance.md](09-center-distance.md) | The center distance calculator (a read entry): the formulas per pair, the inputs and outputs, the rack datum, how the result reaches the dialog, and why the last-gear pre-fill was dropped |
 | [10-publishing.md](10-publishing.md) | Publishing on the SolidCraft Workshop: what is known about the Workshop, the listing file, the licence and notices, the release checklist and the first-publication commands |
 | [11-reedit-and-origin-recheck.md](11-reedit-and-origin-recheck.md) | Recheck on SolidCraft 0.53.0: re-editing a gear in place, reading an origin or axis selection, corrected limits, the plan for 0.2.0, and how editing gears (Edit Gear) was implemented and checked, first for the spur gear and then for all types, also in the app |
+| [12-remembering-dialog-values.md](12-remembering-dialog-values.md) | Recheck on SolidCraft 0.68.0: whether the gear dialogs can open with the last values (per-user settings read by the dialog hook), what that would change for scripts and MCP, and the **Start from** choice that was built |
 
 ## Findings that mattered most
 

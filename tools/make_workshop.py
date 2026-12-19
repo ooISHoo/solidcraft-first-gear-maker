@@ -3,7 +3,7 @@
 The version, the permissions and the release asset's name come from first-gear-maker/plugin.json
 and tools/package.py, so the listing cannot drift from the package. The permissions are
 `commands:<group>` for each prefix of the commands in `runtime.commands` (the form the published
-listings use; doc/10-publishing.md). The tool also checks the listed files: every `path` must
+listings use; doc/10-publishing.md), plus a name for each manifest capability in CAPABILITY_PERMISSIONS. The tool also checks the listed files: every `path` must
 exist and be a PNG, JPEG or WebP by its magic bytes.
 
     python tools/make_workshop.py            write the file and check it
@@ -29,6 +29,10 @@ IMAGES = ["doc/workshop/card.png", "doc/images/dialog-preview.jpg", "doc/images/
           "doc/images/center-distance-dialog.jpg", "doc/images/gears.png"]
 # Images that may still be missing while the listing is prepared; reported, not fatal, unless --strict.
 MAY_BE_MISSING = {"doc/workshop/card.png"}
+# Manifest capabilities that grant more than commands, and the permission the listing names for each. No published
+# listing uses user-storage yet, so its name is a guess that the Workshop's check "Declared permissions are known" has
+# not confirmed (doc/10-publishing.md). The design storage (`storage@0.1`) shows as `commands:storage`.
+CAPABILITY_PERMISSIONS = {"user-storage@0.1": "user-storage"}
 
 
 def image_kind(path):
@@ -59,7 +63,8 @@ def listing():
         "description": "README.md",
         "category": "generators",
         "tags": TAGS,
-        "permissions": ["commands:" + g for g in groups],
+        "permissions": ["commands:" + g for g in groups]
+                       + [CAPABILITY_PERMISSIONS[c] for c in manifest["capabilities"] if c in CAPABILITY_PERMISSIONS],
         "files": [{"asset": package.zip_name(manifest["version"]), "role": "package"}]
                  + [{"path": p, "role": "image"} for p in IMAGES],
     }

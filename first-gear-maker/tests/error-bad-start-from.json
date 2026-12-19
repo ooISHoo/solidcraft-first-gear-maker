@@ -1,0 +1,11 @@
+{
+  "entry": "helical",
+  "params": {
+    "teeth": 20,
+    "start_from": "previous"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "must be one of"
+  }
+}

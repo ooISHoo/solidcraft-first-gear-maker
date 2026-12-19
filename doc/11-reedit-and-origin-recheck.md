@@ -477,7 +477,7 @@ The evidence is the 0.53.0 source (`crates/ui-egui/src/plugin_menu.rs`, `crates/
 - A field hidden by **the hook** is still sent (`sends_field`), so the values a preset replaces stay in the record.
 - A field hidden by **its condition** is neither sent nor checked. For a straight internal gear, that is the helix angle
   and the hand, which it doesn't use. The tooth style can't be changed, so no value that matters is lost.
-- The placement titles differ (the rack's "Default tooth direction", for example), but the keys are the same, so one hook
+- The placement titles differ (the rack's "Direction if none picked", for example), but the keys are the same, so one hook
   hides `axis_default` and `flip_axis` for all entries. These two have no condition or section heading.
 
 ### Tests, manifest and files
@@ -540,3 +540,46 @@ source said (section 10). Some sketches of the sweeps and lofts stay visible, as
 Not checked in the app: Apply after the design changed, a change of the design while a job runs, a refused list change
 other than the keyway, the spur gear on this build, a gear that is moved (Keep placement off) for these types, and
 components.
+## 12. Hiding "Gear to edit" (recheck on SolidCraft 0.68.0)
+
+2026-12-19, SolidCraft 0.68.0 (tag `v0.68.0`, `97d97b0c`). **Source only; nothing was run.** Files:
+`crates/ui-egui/src/plugin_menu.rs` and `docs/plugins.md`, compared with `v0.53.0`.
+
+**Result: the field can be hidden by the dialog hook, and its value is still sent.** This was already so in 0.53.0;
+section 8 kept the field visible only because the app had not been seen to send a hidden value.
+
+- `sends_field` sends a field that is visible, **or** one that only the hook hides (`{"visible": false}`) while its
+  declarative condition shows it. `gear` has no condition, so it is always sent. The function is the same in 0.53.0
+  and 0.68.0. The documentation says the same: a hook "hides presentation only".
+- A field hidden by `x-solidcraft-visible-when` is **not** sent, so a declarative condition must not be used for `gear`.
+- The values sent to the hook include hook-hidden fields, so `patch_dialog` still reads `gear`.
+- The value that `forms::open` puts in the field is kept: the hook reply for `gear` would carry no `value` or `default`.
+- Command dialogs don't remember earlier values (only importer dialogs do), so a hidden `gear` can't keep a number from
+  an earlier edit: a new dialog starts at the default 0.
+- Until the hook's first reply (debounced 120 ms), the field is drawn. If the hook fails or times out, the field shows
+  again; its value is still sent.
+- A section heading hides with its field, so "Editing" should move to `keep_placement`. The hook could hide
+  `keep_placement` for a new gear (`gear` 0), and then the whole section is gone from new-gear dialogs.
+- Not used: values given to `forms::open` that match no field (`prefill_extra`) are also sent on Apply, so `gear` could
+  leave the schema. Scripts and MCP tools pass `gear` through the same schema, though, so it stays a property.
+
+Not checked at first: the hidden field in the app (checked later, below), and what the dialog's reset does to it (in the source it goes back to the
+defaults, so to 0, as a visible field does now).
+
+**Implemented** (0.3.0): `patch_dialog` in `src/edit.rs` now replies `"gear": {"visible": false}` for
+the eight gear entries, and `"keep_placement": {"visible": ...}`, true only when `gear` > 0. The "Editing" heading moved
+from `gear` to `keep_placement` in `tools/make_manifest.py`, so a new-gear dialog has no Editing section. Neither field
+has a declarative condition, and `tests/edit.rs` checks that. If `gear` is not a number (not reachable from the dialog,
+whose field is an integer), the hook still says nothing about either field, so `gear` stays in sight and the run reports
+the error. The scripting API is unchanged. Checked in the desktop app the same day (SolidCraft 0.68.0, in Japanese; this build temporarily in place of the
+installed 0.2.0, which was put back afterwards), in a new design:
+
+| Step | Result |
+|---|---|
+| Gears ▾ › Spur gear | No Editing section: neither Gear to edit nor Keep placement. Run made z20 |
+| Select the body, Edit Gear, Run | The Spur gear form opens filled. Gear to edit shows for a moment, then the hook hides it; Editing shows Keep placement (on); Default axis and Flip axis are hidden |
+| 24 teeth, Apply | Still one body, now `Spur Gear m2 z24`, and one sketch: the gear changed in place, so the hidden number was sent |
+
+The Run button of the Edit Gear dialog did not react to mouse clicks sent through screen control, but did to a click
+through the accessibility interface; the cause was not looked into. Not checked in the app: the other seven types,
+the dialog's reset button, and Keep placement turned off.

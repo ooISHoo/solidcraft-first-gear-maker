@@ -159,6 +159,10 @@ the newest gear body's name (`Spur Gear m2 z20` gives the type, module and teeth
 
 Through MCP and scripts there is no pre-fill: pass the numbers. Every gear entry's result already returns them.
 
+Rechecked on SolidCraft 0.68.0 in [12](12-remembering-dialog-values.md): the gear dialogs (not this calculator) got a
+**Start from** choice whose *Last used* fills them from the user's settings; scripts and MCP leave it out and so are
+unchanged.
+
 ## Limits
 
 - No bevel pair: the axes of a bevel pair intersect, so it has no centre distance (its result already gives the cone

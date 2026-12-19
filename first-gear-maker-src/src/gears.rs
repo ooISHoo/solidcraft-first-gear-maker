@@ -6,6 +6,7 @@
 use crate::involute::{internal_profile, BevelTooth, Dims, HalfProfile, Tooth, N_FILLET, N_FLANK};
 use crate::center;
 use crate::edit;
+use crate::last;
 use crate::placement;
 use crate::plan::{made, make, Plan, Step, BODY};
 use crate::presets::{self, Preset, Recommended};
@@ -36,18 +37,80 @@ pub trait Host {
     /// Asks for the dialog of `entry`, filled with `params`, once this run has succeeded.
     /// Refused outside the app's window.
     fn open_form(&mut self, entry: &str, params: &Value) -> Result<(), Fail>;
+    /// The plugin's per-user setting `key` (`user-storage@0.1`) as JSON text; `None` when there is
+    /// none or it can't be read (the callers carry on without it).
+    fn user_get(&mut self, _key: &str) -> Option<String> {
+        None
+    }
+    /// Saves a per-user setting. Refused in the dialog hook; published only when the run succeeds.
+    fn user_set(&mut self, _key: &str, _value: &str) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 /// The dialog hook of every entry that has one: the calculator's result rows, or the gear
-/// entries' presets and what editing a gear hides.
-pub fn dialog(entry: &str, values: &Value) -> Value {
-    if entry == center::ENTRY {
-        center::dialog_patch(values)
+/// entries' presets, what editing a gear hides and, with "Start from: Last used", the values used
+/// last. This is the hook as SolidCraft calls it; [`dialog`] is the same without saved values.
+///
+/// The settings are read only while `start_from` is `last` and no gear is edited. Scripts and MCP
+/// get `defaults` for a key they leave out, so they never read anything (doc/08).
+pub fn dialog_hook<H: Host>(host: &mut H, entry: &str, values: &Value) -> Value {
+    let wanted = ENTRIES.contains(&entry) && !edited(values) && values.get(last::FIELD).and_then(Value::as_str) == Some(last::LAST);
+    let saved = if wanted {
+        // Unreadable or damaged settings are ignored: the dialog keeps its defaults.
+        host.user_get(&last::key(entry)).and_then(|text| serde_json::from_str::<Value>(&text).ok())
     } else {
-        let mut reply = presets::dialog_patch(entry, values);
-        edit::patch_dialog(entry, values, &mut reply);
-        reply
+        None
+    };
+    dialog_with(entry, values, saved.as_ref())
+}
+
+/// The hook's reply without saved values (as with "Start from: Defaults").
+pub fn dialog(entry: &str, values: &Value) -> Value {
+    dialog_with(entry, values, None)
+}
+
+/// The hook's reply, given the saved values of the entry (`None`: nothing is filled in).
+///
+/// The preset part is worked out from the values as the dialog shows them once the saved
+/// defaults apply ([`last::view`]), so a saved `preset` hides its fields and its hint uses the
+/// saved module. Each field gets one patch: the saved `default` joins whatever else the reply says
+/// about the field. While a gear is edited, `start_from` is hidden and nothing is filled in.
+pub fn dialog_with(entry: &str, values: &Value, saved: Option<&Value>) -> Value {
+    if entry == center::ENTRY {
+        return center::dialog_patch(values);
     }
+    let editing = ENTRIES.contains(&entry) && edited(values);
+    let defaults = match saved {
+        Some(saved) if !editing => last::saved_values(entry, saved),
+        _ => Default::default(),
+    };
+    let mut reply = presets::dialog_patch(entry, &last::view(entry, values, &defaults));
+    edit::patch_dialog(entry, values, &mut reply);
+    for (key, value) in defaults {
+        patch(&mut reply, &key, "default", value);
+    }
+    if editing {
+        patch(&mut reply, last::FIELD, "visible", Value::Bool(false));
+    }
+    reply
+}
+
+/// Whether the values edit a gear (`gear` > 0).
+fn edited(values: &Value) -> bool {
+    values.get(edit::GEAR).and_then(Value::as_f64).is_some_and(|id| id > 0.0)
+}
+
+/// Sets one key of a field's patch, keeping the rest of it.
+fn patch(reply: &mut Value, field: &str, key: &str, value: Value) {
+    if !reply.is_object() {
+        *reply = json!({});
+    }
+    let entry = &mut reply[field];
+    if !entry.is_object() {
+        *entry = json!({});
+    }
+    entry[key] = value;
 }
 
 /// Every gear entry name, as in plugin.json (there `edit::ENTRY` and then `CALCULATORS` follow).
@@ -68,6 +131,7 @@ pub fn execute<H: Host>(host: &mut H, entry: &str, params: &Value) -> Result<Val
     }
     let p = Params(params);
     let (preset, recommended) = read_preset(entry, params)?;
+    last::read(params.get(last::FIELD)).map_err(|r| invalid(last::FIELD, r))?;
     // The record of the gear to edit, or `None` for a new gear.
     let id = p.int(edit::GEAR, 0, 0, u32::MAX)?;
     let keep = p.flag(edit::KEEP, true)?;
@@ -106,6 +170,12 @@ pub fn execute<H: Host>(host: &mut H, entry: &str, params: &Value) -> Result<Val
     summary["preset"] = json!(preset.name());
     if let Some(rec) = &recommended {
         summary["recommended"] = rec.to_json(entry);
+    }
+    // For "Start from: Last used". Saved only when the run succeeds (SolidCraft drops the write of
+    // a run that fails), and a gear is not lost for want of it.
+    let kept = last::to_save(entry, params, recommended.as_ref());
+    if let Err(e) = host.user_set(&last::key(entry), &kept.to_string()) {
+        host.log(&format!("The values were not kept for Start from: {e}"));
     }
     Ok(summary)
 }

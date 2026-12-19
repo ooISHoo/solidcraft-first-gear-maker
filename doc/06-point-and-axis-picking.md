@@ -1,7 +1,8 @@
 # 06. Investigation of placing a gear by picking a point and an axis in the viewport
 
 Date of investigation: 2026-11-27 / SolidCraft 0.50.0. Rechecked in the source of 0.53.0 on 2026-12-01: a selection
-field still accepts the same categories. [11](11-reedit-and-origin-recheck.md) describes a possible way around it.
+field still accepts the same categories. Rechecked again in the source and documentation of 0.68.0 on 2026-12-19: still the same six
+categories (`docs/plugins.md`, and the category match in `crates/engine/src/plugin/form.rs`), so nothing below has changed. [11](11-reedit-and-origin-recheck.md) describes a possible way around it.
 
 This investigation examined whether the position where a gear is generated can be decided by clicking to pick a "point" and an "axis".
 
@@ -242,8 +243,9 @@ The current specification follows from that constraint:
 
 - The **Axis** field accepts only what a dialog can pick: a straight edge, a circular edge, a
   cylindrical face, a flat face or a sketch line (`accept: ["edge", "face", "sketch_curve"]`).
-- The origin axes are offered through the **Default axis** dropdown (Auto / X axis / Y axis /
-  Z axis) instead of by picking, and **Flip axis** reverses the direction.
+- The origin axes are offered through the **Axis if none picked** dropdown (Auto / X axis / Y axis /
+  Z axis; titled "Default axis" until 0.2.0, "Direction if none picked" in the rack) instead of by
+  picking, and **Flip axis** reverses the direction.
 - The origin itself is "nothing picked" in the **Position** field.
 - Construction axes and construction points cannot be chosen from the dialog. Scripts and
   agents can still pass them as selection references (`{"type": "axis", "name": "..."}`),
@@ -251,7 +253,7 @@ The current specification follows from that constraint:
 
 Scripts and agents are not limited by this: besides references, they can give the axis directly as a world direction
 (`"axis": [[dx, dy, dz]]`, section 7), and the position as a world coordinate. The dialog still relies on picks and
-the **Default axis** dropdown.
+the **Axis if none picked** dropdown.
 
 If a later SolidCraft accepts `axis` in a plugin dialog, adding it to the Axis field's `accept`
 list in `tools/make_manifest.py` is enough: `placement.rs` already resolves axis references.

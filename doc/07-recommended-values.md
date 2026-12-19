@@ -74,7 +74,12 @@ The result JSON gains `preset` always, and `recommended` when a preset is active
 - Component: built against the `command-dialog-plugin` world (`command-plugin` plus the export
   `dialog-provider`). `lib.rs` implements
   `update-fields: func(entry: string, values: json) -> result<json, plugin-error>` by calling
-  `presets::dialog_patch`, a plain function the native tests call directly. It makes no host calls.
+  `gears::dialog_hook`, which joins `presets::dialog_patch` (a plain function the native tests
+  call directly), the Edit Gear part (`edit::patch_dialog`, [11](11-reedit-and-origin-recheck.md))
+  and the "Start from" part ([12](12-remembering-dialog-values.md)). Its only host call reads the
+  values used last (`user-storage`), and only while **Start from** is *Last used*; the preset part
+  is then worked out from the values as the dialog shows them once those apply (a remembered
+  `preset` and `module` count).
 
 ## What the hook returns
 
@@ -111,7 +116,9 @@ The hints are printable ASCII well under 1024 bytes (checked by `tests/dialog.rs
 
 - **A hidden field's key is omitted from Run.** That does not matter here: while a preset is
   active the entry replaces the governed fields with the computed values anyway, and with `custom`
-  the fields are visible.
+  the fields are visible. (Rechecked on 0.68.0 in the source: only a field that a declarative
+  condition hides is left out; one that only the hook hides is still sent. Edit Gear relies on
+  this for the hidden `gear` field, see [11](11-reedit-and-origin-recheck.md) section 12.)
 - **The hook cannot reveal a field that a declarative condition hides.** No governed field has a
   declarative condition (`x-solidcraft-visible-when` / `enabled-when` / `defaults`); the internal
   gear's helix angle and hand, which do (on `tooth_style`), are not governed and are never patched.

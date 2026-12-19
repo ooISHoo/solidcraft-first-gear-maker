@@ -3,6 +3,25 @@
 All notable changes to First Gear Maker. Versions follow [Semantic Versioning](https://semver.org/); the version lives in
 `tools/make_manifest.py` (`VERSION`) and `first-gear-maker-src/Cargo.toml`.
 
+## 0.3.0
+
+Needs SolidCraft 0.53.0 or newer (tested on 0.68.0).
+
+- The gear dialogs no longer show **Gear to edit**: the dialog hook hides it, and the gear's number is still sent on
+  Apply. The **Editing** section (**Keep placement**) shows only when a gear is edited. Scripts and MCP tools still pass
+  `gear` and `keep_placement` as before.
+- **Start from**, the first field of every gear dialog: *Defaults* (as before) or *Last used*, which fills the dialog
+  with the values of your last successful run of that gear type (fields you changed keep your values). The values are
+  kept per user, outside the design, for each of the eight gear entries; every successful run replaces them, a new gear,
+  an edit and a run from a script or MCP alike (Preview does not). Picks, `gear` and `keep_placement` are not kept.
+- New permission: per-user settings (`user-storage@0.1`), where those values are kept. SolidCraft asks to approve the
+  update again.
+- Scripts and MCP are unchanged: `start_from` only fills the dialog, so leave it out; a key left out always takes its
+  default, never a remembered value (doc/08).
+- **Default axis** is now titled **Axis if none picked** (the rack's **Default tooth direction**: **Direction if none
+  picked**, short enough for the dialog), since it applies only when nothing is picked in Axis. The key stays
+  `axis_default`.
+
 ## 0.2.0
 
 Needs SolidCraft 0.53.0 or newer (tested on 0.53.0).

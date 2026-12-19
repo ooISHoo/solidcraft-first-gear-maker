@@ -147,7 +147,7 @@ Rules for deriving P and w from the selection (details in [06](06-point-and-axis
 | A bare coordinate `[x, y, z]` in Position (scripts and agents only, not a dialog) | That point, in world mm | (none) |
 | A direction `[dx, dy, dz]` in Axis (scripts and agents only, not a dialog) | (none) | That direction, normalised |
 
-If "Axis" is selected, it becomes w. If it is not selected, "Default axis" (X / Y / Z) is used; if that is also automatic, the direction carried by the "Position" selection is used;
+If "Axis" is selected, it becomes w. If it is not selected, "Axis if none picked" (X / Y / Z; titled "Default axis" until 0.2.0) is used; if that is also automatic, the direction carried by the "Position" selection is used;
 and if none of these exists, w is +Z. "Flip axis" reverses w at the end.
 
 ## Mesh quick reference

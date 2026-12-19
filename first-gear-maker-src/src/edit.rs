@@ -99,11 +99,11 @@ pub fn merge_patch(old: &Value, new: &Value) -> Value {
 }
 
 /// What a record keeps of the parameters: as they were received (before a preset replaces
-/// values), without the picks (they may no longer match when the form opens) and the editing
-/// fields.
+/// values), without the picks (they may no longer match when the form opens), the editing
+/// fields and `start_from` (it only fills a dialog).
 fn kept_params(received: &Value) -> Value {
     let mut kept = received.as_object().cloned().unwrap_or_default();
-    kept.retain(|key, value| !value.is_null() && !["position", "axis", GEAR, KEEP].contains(&key.as_str()));
+    kept.retain(|key, value| !value.is_null() && !["position", "axis", GEAR, KEEP, crate::last::FIELD].contains(&key.as_str()));
     Value::Object(kept)
 }
 
@@ -597,8 +597,14 @@ pub fn open<H: Host>(host: &mut H) -> Result<Value, Fail> {
 // ---------------------------------------------------------------------------------------------
 // The dialog
 
-/// Adds its part to a dialog hook's reply: while a gear keeps its placement, the fields that
-/// choose a default axis have no effect, so they are hidden.
+/// Adds its part to a dialog hook's reply.
+///
+/// - `gear` is always hidden. Only the hook may hide it: the app still sends a field that the
+///   hook hides, but not one hidden by `x-solidcraft-visible-when` (doc/11, section 12), and
+///   without the gear's number Apply would make another gear.
+/// - `keep_placement` shows only while a gear is edited (`gear` > 0).
+/// - While a gear keeps its placement, the fields that choose a default axis have no effect, so
+///   they are hidden.
 pub fn patch_dialog(entry: &str, values: &Value, reply: &mut Value) {
     if !ENTRIES.contains(&entry) {
         return;
@@ -607,10 +613,13 @@ pub fn patch_dialog(entry: &str, values: &Value, reply: &mut Value) {
         None | Some(Value::Null) => 0.0,
         Some(v) => match v.as_f64() {
             Some(id) => id,
-            // The run reports the error.
+            // Not reached from the dialog, whose field is an integer. The run reports the error,
+            // so `gear` is left visible, where the value can be seen and fixed.
             None => return,
         },
     };
+    reply[GEAR] = json!({"visible": false});
+    reply[KEEP] = json!({"visible": edited > 0.0});
     let kept = edited > 0.0 && values.get(KEEP) != Some(&json!(false));
     for field in ["axis_default", "flip_axis"] {
         reply[field] = json!({"visible": !kept});

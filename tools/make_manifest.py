@@ -9,7 +9,7 @@ import json
 import os
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "first-gear-maker", "plugin.json")
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 DETAIL = "Tooth details"
 PLACE = "Placement"
 LIMIT = 64 * 1024  # bytes
@@ -27,6 +27,10 @@ def integer(title, default, lo, hi, **more):
     d = {"type": "integer", "title": title, "default": default, "minimum": lo, "maximum": hi}
     d.update(more)
     return d
+
+
+# The Axis field's description; it names the field that applies when nothing is picked.
+AXIS_PICKS = "A straight edge, circular edge, cylindrical face, flat face or sketch line. Nothing picked: "
 
 
 def choice(title, options, **more):
@@ -47,11 +51,17 @@ def selection(title, description, accept, **more):
 
 # Fields several entries share, by `$ref`. A key beside a `$ref` replaces the definition's own.
 DEFS = {
+    # First in the gear dialogs. The dialog hook (src/gears.rs, src/last.rs) fills the fields with
+    # the values the entry kept from its last successful run while "last" is chosen. Scripts and MCP
+    # leave it out and so get "defaults": a left-out key never takes a remembered value (doc/08).
+    "start_from": choice("Start from", [("defaults", "Defaults"), ("last", "Last used")],
+                         description="Fills this dialog: the defaults, or the values of your last run of this gear type. "
+                                     "Only for the dialog; scripts and MCP leave it out"),
     "position": selection("Position", "A sketch point, circular edge, cylindrical face, flat face or straight edge. Nothing picked: the origin",
                           ["sketch_point", "edge", "face"], **{"x-solidcraft-section": PLACE}),
-    "axis": selection("Axis", "A straight edge, circular edge, cylindrical face, flat face or sketch line. Nothing picked: the default axis",
+    "axis": selection("Axis", AXIS_PICKS + "Axis if none picked",
                       ["edge", "face", "sketch_curve"]),
-    "axis_default": choice("Default axis", [("auto", "Auto"), ("x", "X axis"), ("y", "Y axis"), ("z", "Z axis")],
+    "axis_default": choice("Axis if none picked", [("auto", "Auto"), ("x", "X axis"), ("y", "Y axis"), ("z", "Z axis")],
                            description="Auto: the direction of the position pick, else Z"),
     "flip_axis": {"type": "boolean", "title": "Flip axis", "default": False},
     "module": num("Module", 2, 0.05, 100, "mm"),
@@ -72,12 +82,16 @@ DEFS = {
     "addendum": num("Addendum coefficient", 1, 0.3, 2),
     "dedendum": num("Dedendum coefficient", 1.25, 0.3, 2.5),
     "root_fillet": num("Root fillet coefficient", 0.38, 0, 0.6),
-    # Last in the gear dialogs (src/edit.rs). `gear` must stay a visible
-    # field: Edit Gear passes the gear's id in it, and without the id Apply would make another gear.
+    # Last in the gear dialogs (src/edit.rs). Edit Gear passes the gear's id in `gear`, and without
+    # the id Apply would make another gear, so `gear` must stay a sent field: the dialog hook hides
+    # it (the app still sends a hook-hidden field), never an `x-solidcraft-visible-when` condition
+    # (a field hidden that way is not sent; doc/11, section 12). The hook shows `keep_placement`,
+    # and with it the "Editing" section, only while a gear is edited.
     "gear": {"type": "integer", "title": "Gear to edit (0 = new)", "default": 0, "minimum": 0,
-             "description": "Edit Gear fills in the number of the feature that makes the gear's body", "x-solidcraft-section": "Editing"},
+             "description": "The number of the feature that makes the gear's body, 0 for a new gear; Edit Gear fills it in"},
     "keep_placement": {"type": "boolean", "title": "Keep placement", "default": True,
-                       "description": "For editing: turn off to move the gear to the placement above (nothing picked: the origin)"},
+                       "description": "For editing: turn off to move the gear to the placement above (nothing picked: the origin)",
+                       "x-solidcraft-section": "Editing"},
 }
 
 
@@ -103,8 +117,8 @@ def tooth_details(*names):
 
 
 PLACEMENT = [("position", ref("position")), ("axis", ref("axis")), ("axis_default", ref("axis_default")), ("flip_axis", ref("flip_axis"))]
-RACK_PLACEMENT = [("position", ref("position", title="Position (end of the rack)")), ("axis", ref("axis", title="Tooth direction")),
-                  ("axis_default", ref("axis_default", title="Default tooth direction")), ("flip_axis", ref("flip_axis", title="Flip tooth direction"))]
+RACK_PLACEMENT = [("position", ref("position", title="Position (end of the rack)")), ("axis", ref("axis", title="Tooth direction", description=AXIS_PICKS + "Direction if none picked")),
+                  ("axis_default", ref("axis_default", title="Direction if none picked")), ("flip_axis", ref("flip_axis", title="Flip tooth direction"))]
 CYLINDRICAL_DETAILS = tooth_details("pressure_angle", "profile_shift", "backlash", "addendum", "dedendum", "root_fillet")
 EDITING = [("gear", ref("gear")), ("keep_placement", ref("keep_placement"))]
 HELIX = [("helix_angle", ref("helix_angle")), ("hand", ref("hand"))]
@@ -212,7 +226,7 @@ def manifest():
     entries = []
     for name, job, icon, fields in ENTRIES:
         at = [k for k, _ in fields].index("module") + 1
-        fields = fields[:at] + [("preset", ref("preset"))] + fields[at:] + EDITING
+        fields = [("start_from", ref("start_from"))] + fields[:at] + [("preset", ref("preset"))] + fields[at:] + EDITING
         more = {"job": True} if job else {}
         entries.append(entry(name, "edit", icon, fields, dialog_hook=True, **more))
     entries.append(entry("edit-gear", "edit", "edit_gear", []))
@@ -222,7 +236,7 @@ def manifest():
         "name": "First Gear Maker",
         "version": VERSION,
         "description": "Generates involute gears: spur, helical, herringbone, internal, rack, bevel, worm and worm wheel, and calculates center distances.",
-        "capabilities": ["commands@0.2", "dialog@0.1", "forms@0.1", "storage@0.1"],
+        "capabilities": ["commands@0.2", "dialog@0.1", "forms@0.1", "storage@0.1", "user-storage@0.1"],
         "min_host_version": "0.53.0",
         "$defs": DEFS,
         "runtime": {

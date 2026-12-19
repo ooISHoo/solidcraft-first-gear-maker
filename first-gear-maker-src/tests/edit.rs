@@ -537,7 +537,7 @@ fn edit_gear_is_an_edit_entry_without_fields_or_a_hook() {
 // The dialog
 
 #[test]
-fn the_editing_fields_come_last_and_stay_visible() {
+fn the_editing_fields_come_last_and_only_the_hook_hides_them() {
     // serde_json sorts keys, so the order is read from the text.
     let text = include_str!("../../first-gear-maker/plugin.json");
     assert_eq!(text.matches(r##"},"gear":{"$ref":"#/$defs/gear"},"keep_placement":{"$ref":"#/$defs/keep_placement"}}}"##).count(), ENTRIES.len());
@@ -545,15 +545,44 @@ fn the_editing_fields_come_last_and_stay_visible() {
     let (gear, keep) = (&manifest["$defs"]["gear"], &manifest["$defs"]["keep_placement"]);
     assert_eq!((&gear["type"], &gear["default"], &gear["minimum"]), (&json!("integer"), &json!(0), &json!(0)));
     assert_eq!((&keep["type"], &keep["default"]), (&json!("boolean"), &json!(true)));
-    assert_eq!(gear["x-solidcraft-section"], "Editing");
+    // The section heading hides with its field, so it goes with the field that can show.
+    assert!(gear.get("x-solidcraft-section").is_none());
+    assert_eq!(keep["x-solidcraft-section"], "Editing");
+    // A field hidden by a condition is not sent on Apply: `gear` must never have one.
+    assert!(!text.contains(r#""x-solidcraft-visible-when":{"field":"gear""#));
     for field in [gear, keep] {
         assert!(field.get("x-solidcraft-visible-when").is_none());
     }
+}
+
+#[test]
+fn the_hook_hides_the_gear_number_and_shows_keep_placement_only_when_editing() {
+    let (hidden, shown) = (json!({"visible": false}), json!({"visible": true}));
     for entry in ENTRIES {
-        for values in [json!({}), json!({"gear": 2}), json!({"gear": 2, "keep_placement": false})] {
+        for (values, keep) in [
+            // A new gear.
+            (json!({}), &hidden),
+            (json!({"gear": null}), &hidden),
+            (json!({"gear": 0}), &hidden),
+            (json!({"gear": 0, "keep_placement": false}), &hidden),
+            // An edited gear.
+            (json!({"gear": 2}), &shown),
+            (json!({"gear": 2.0, "keep_placement": true}), &shown),
+            (json!({"gear": 2, "keep_placement": false}), &shown),
+            (json!({"gear": 2, "preset": "fast"}), &shown),
+        ] {
             let reply = dialog(entry, &values);
-            assert!(reply.get(edit::GEAR).is_none() && reply.get(edit::KEEP).is_none(), "{entry}: {reply}");
+            assert_eq!(reply[edit::GEAR], hidden, "{entry} {values}: {reply}");
+            assert_eq!(reply[edit::KEEP], *keep, "{entry} {values}: {reply}");
         }
+        // Not a number (not reached from the dialog): the run reports it, and the field stays in sight.
+        let reply = dialog(entry, &json!({"gear": "2"}));
+        assert!(reply.get(edit::GEAR).is_none() && reply.get(edit::KEEP).is_none(), "{entry}: {reply}");
+    }
+    // Other entries don't have the fields.
+    for entry in [edit::ENTRY, "center-distance"] {
+        let reply = dialog(entry, &json!({"gear": 2}));
+        assert!(reply.get(edit::GEAR).is_none() && reply.get(edit::KEEP).is_none(), "{entry}: {reply}");
     }
 }
 
@@ -589,8 +618,8 @@ fn a_kept_placement_hides_the_axis_fields() {
             let values = json!({"preset": preset, "gear": 2, "keep_placement": true});
             let mut reply = dialog(entry, &values);
             let keys = reply.as_object_mut().unwrap();
-            let axis = [keys.remove("axis_default"), keys.remove("flip_axis")];
-            assert!(axis.iter().all(Option::is_some), "{entry}");
+            let ours = [keys.remove("axis_default"), keys.remove("flip_axis"), keys.remove(edit::GEAR), keys.remove(edit::KEEP), keys.remove("start_from")];
+            assert!(ours.iter().all(Option::is_some), "{entry}");
             assert_eq!(reply, first_gear_maker::presets::dialog_patch(entry, &values), "{entry}");
         }
     }

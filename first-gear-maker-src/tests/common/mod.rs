@@ -30,6 +30,12 @@ pub struct Design {
     pub logs: Vec<String>,
     /// How many progress reports there were; SolidCraft counts them and the logs as host calls.
     pub reports: usize,
+    /// The user's settings (`user-storage@0.1`): JSON text by key.
+    pub user: std::collections::BTreeMap<String, String>,
+    /// The keys read from them, in order.
+    pub user_reads: Vec<String>,
+    /// Set: every write to them is refused.
+    pub user_refuses: bool,
     next_id: u64,
 }
 
@@ -293,6 +299,18 @@ impl Host for Design {
     }
     fn open_form(&mut self, entry: &str, params: &Value) -> Result<(), Fail> {
         self.forms.push((entry.to_owned(), params.clone()));
+        Ok(())
+    }
+    fn user_get(&mut self, key: &str) -> Option<String> {
+        self.user_reads.push(key.to_owned());
+        self.user.get(key).cloned()
+    }
+    fn user_set(&mut self, key: &str, value: &str) -> Result<(), String> {
+        if self.user_refuses {
+            return Err("user-storage total bytes (65536)".into());
+        }
+        serde_json::from_str::<Value>(value).expect("JSON text");
+        self.user.insert(key.to_owned(), value.to_owned());
         Ok(())
     }
 }

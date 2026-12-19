@@ -159,6 +159,8 @@ Seen across all eight dialogs (2026-11-27, app in Japanese, current build):
 
 Everything else was English, including the entry names in the menu and the dialog headings (`spur`, `worm-wheel`, ...).
 Every Japanese label seen is one that the catalog comparison explains, and nothing Japanese was seen outside this list.
+(The table keeps the titles of that time: Default axis and Default tooth direction are now Axis if none picked and
+Direction if none picked.)
 
 Predictions from the catalog comparison, and how they turned out:
 
