@@ -50,8 +50,16 @@ release: changing them on `main` alone does not change the listing, and moving a
 (152,618 bytes, SHA-256 `8778f22495e95a47695d991b315b9f868d7e7dc622b2b44e97f07d690e3add84`, the same on GitHub as
 printed by `build.ps1 -Test`, which passed with all 66 cases), release notes only the 0.2.0 section of `CHANGELOG.md`. It
 adds Edit Gear and needs SolidCraft 0.53.0, and it carries new `dialog-preview.jpg` and `placement-on-boss.jpg`.
-**Not yet published on the Workshop.** The listing asks for four permission groups that 0.1.x didn't have
-(`component`, `document`, `selection`, `storage`); whether the Workshop accepts them is not known yet.
+Published on the Workshop by the user on 2026-12-02; the public API then showed `latestVersion` 0.2.0 (gitRef
+`v0.2.0`) with all 7 checks passed, including "Declared permissions are known" with the four new permission groups
+(`component`, `document`, `selection`, `storage`), and the zip's hash above.
+
+**0.3.0 released on GitHub on 2026-12-19**: tag `v0.3.0` (commit `4e1294b`), release asset `first-gear-maker-0.3.0.zip`
+(160,515 bytes, SHA-256 `0aa4dc57a25d78bc9827cc92ad98bdb36dfcfcceadd07dbacd962534094e6743`, the same on GitHub as
+printed by `build.ps1 -Test`, which passed with all 68 cases), release notes only the 0.3.0 section of `CHANGELOG.md`. It
+adds Start from (per-user settings) and still needs SolidCraft 0.53.0; tested on 0.68.0. **Not yet published on the
+Workshop.** The listing asks for one new permission, `user-storage`; whether the Workshop knows that name is not known
+yet (see "Permissions for capabilities" below).
 
 ## What is known about the Workshop
 
