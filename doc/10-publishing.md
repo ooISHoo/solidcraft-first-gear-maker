@@ -54,7 +54,7 @@ Published on the Workshop by the user on 2026-12-02; the public API then showed 
 `v0.2.0`) with all 7 checks passed, including "Declared permissions are known" with the four new permission groups
 (`component`, `document`, `selection`, `storage`), and the zip's hash above.
 
-**0.3.0 released on GitHub on 2026-12-19**: tag `v0.3.0` (commit `4e1294b`), release asset `first-gear-maker-0.3.0.zip`
+**0.3.0 released on GitHub on 2026-12-19**: tag `v0.3.0` (first at commit `4e1294b`; moved the same day to `9beb590`, which fixes only the listing's permission name, so the release asset is unchanged), release asset `first-gear-maker-0.3.0.zip`
 (160,515 bytes, SHA-256 `0aa4dc57a25d78bc9827cc92ad98bdb36dfcfcceadd07dbacd962534094e6743`, the same on GitHub as
 printed by `build.ps1 -Test`, which passed with all 68 cases), release notes only the 0.3.0 section of `CHANGELOG.md`. It
 adds Start from (per-user settings) and still needs SolidCraft 0.53.0; tested on 0.68.0. **Not yet published on the
