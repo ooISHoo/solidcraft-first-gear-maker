@@ -29,7 +29,7 @@
     "commands:storage",
     "commands:timeline",
     "commands:view",
-    "user-storage"
+    "settings"
   ],
   "files": [
     {

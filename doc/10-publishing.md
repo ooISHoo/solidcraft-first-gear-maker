@@ -58,8 +58,8 @@ Published on the Workshop by the user on 2026-12-02; the public API then showed 
 (160,515 bytes, SHA-256 `0aa4dc57a25d78bc9827cc92ad98bdb36dfcfcceadd07dbacd962534094e6743`, the same on GitHub as
 printed by `build.ps1 -Test`, which passed with all 68 cases), release notes only the 0.3.0 section of `CHANGELOG.md`. It
 adds Start from (per-user settings) and still needs SolidCraft 0.53.0; tested on 0.68.0. **Not yet published on the
-Workshop.** The listing asks for one new permission, `user-storage`; whether the Workshop knows that name is not known
-yet (see "Permissions for capabilities" below).
+Workshop.** The listing at the tag asked for the new permission as `user-storage`, which the Workshop refused on "Refresh from
+GitHub"; the right name is `settings` (see "Permissions for capabilities" below).
 
 ## What is known about the Workshop
 
@@ -158,12 +158,12 @@ so none of them can drift. It checks that every listed `path` exists and is a PN
 ```
 
 **Permissions for capabilities (0.3.0).** The next version asks for `user-storage@0.1` (the values
-used last in the gear dialogs, [12](12-remembering-dialog-values.md)). `tools/make_workshop.py` lists it as
-`user-storage` (its `CAPABILITY_PERMISSIONS`). That name is a guess: on 2026-12-19 none of the 22 plugins on the first page
-of the Workshop's item list (`/api/items`) named it; the permission ids seen there were `commands:<group>`, `clock`, `files:read`, `files:write`,
-`input_folder` and `settings`. If the check "Declared permissions are known" refuses it at publication, take the entry
-out of `CAPABILITY_PERMISSIONS` (the install review in SolidCraft is the binding one) and record here what the Workshop
-accepted.
+used last in the gear dialogs, [12](12-remembering-dialog-values.md)). The first listing named it
+`user-storage`, and "Refresh from GitHub" refused it (2026-12-19). **The Workshop's name for it is `settings`**
+("Read and change application settings"): the published plugin `pozek/ball-chain-lab` has `user-storage@0.1` in its
+manifest and `settings` in its listing. The other non-command permission ids seen on the 300 listed plugins are
+`clock`, `files:read`, `files:write` and `input_folder`. `tools/make_workshop.py` now maps `user-storage@0.1` to
+`settings` (its `CAPABILITY_PERMISSIONS`).
 
 The zip holds `first-gear-maker/` with `plugin.json`, the component, the icons, `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 SolidCraft accepts the extra text files (`plugin check` on the zip: no problems; `plugin test` on the zip installs it in a

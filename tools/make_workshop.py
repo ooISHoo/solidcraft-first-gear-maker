@@ -29,10 +29,10 @@ IMAGES = ["doc/workshop/card.png", "doc/images/dialog-preview.jpg", "doc/images/
           "doc/images/center-distance-dialog.jpg", "doc/images/gears.png"]
 # Images that may still be missing while the listing is prepared; reported, not fatal, unless --strict.
 MAY_BE_MISSING = {"doc/workshop/card.png"}
-# Manifest capabilities that grant more than commands, and the permission the listing names for each. No published
-# listing uses user-storage yet, so its name is a guess that the Workshop's check "Declared permissions are known" has
-# not confirmed (doc/10-publishing.md). The design storage (`storage@0.1`) shows as `commands:storage`.
-CAPABILITY_PERMISSIONS = {"user-storage@0.1": "user-storage"}
+# Manifest capabilities that grant more than commands, and the permission the listing names for each. The Workshop
+# calls per-user settings (`user-storage@0.1`) `settings` ("Read and change application settings"); a published plugin
+# with that capability lists it so (doc/10-publishing.md). The design storage (`storage@0.1`) shows as `commands:storage`.
+CAPABILITY_PERMISSIONS = {"user-storage@0.1": "settings"}
 
 
 def image_kind(path):
