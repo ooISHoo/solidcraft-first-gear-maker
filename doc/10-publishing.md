@@ -61,6 +61,15 @@ adds Start from (per-user settings) and still needs SolidCraft 0.53.0; tested on
 Workshop.** The listing at the tag asked for the new permission as `user-storage`, which the Workshop refused on "Refresh from
 GitHub"; the right name is `settings` (see "Permissions for capabilities" below).
 
+The user published 0.3.0 on the Workshop with "Refresh from GitHub" after the tag was moved; the public API then showed
+`latestVersion` 0.3.0 (gitRef `v0.3.0`) with all 7 checks passed, `settings` among the known permissions.
+
+**0.3.1 released on GitHub on 2026-12-21**: tag `v0.3.1` (commit `6973e42`), release asset `first-gear-maker-0.3.1.zip`
+(169,860 bytes, SHA-256 `0d30dd84521a5baa202e507686326e11a271735a1410be9156ce3886221c8385`, the same on GitHub as printed
+by `build.ps1 -Test`, which passed with all 70 cases), release notes only the 0.3.1 section of `CHANGELOG.md`. It adds the
+gear picks of the Center Distance calculator ([09](09-center-distance.md)); no new permission, so the listing at the tag
+has the same 12 permissions as 0.3.0. **Not yet published on the Workshop.**
+
 ## What is known about the Workshop
 
 Seen on the Workshop's public pages (2026-11-27):
