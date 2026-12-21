@@ -1,0 +1,30 @@
+{
+  "entry": "center-distance",
+  "design": "internal-with-hole.sc",
+  "params": {
+    "gear_1": [
+      {
+        "type": "body",
+        "name": "Internal Gear m2 z16"
+      }
+    ],
+    "teeth_1": 10
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pair": "internal",
+        "module": 2,
+        "center_distance": 6.3851,
+        "standard_center_distance": 6.3851,
+        "pitch_diameter_1": 21.2836,
+        "pitch_diameter_2": 34.0537,
+        "ratio": 1.6
+      }
+    },
+    "model": {
+      "body_count": 1
+    },
+    "tolerance": 0.0002
+  }
+}

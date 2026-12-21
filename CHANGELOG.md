@@ -3,6 +3,19 @@
 All notable changes to First Gear Maker. Versions follow [Semantic Versioning](https://semver.org/); the version lives in
 `tools/make_manifest.py` (`VERSION`) and `first-gear-maker-src/Cargo.toml`.
 
+## 0.3.1
+
+Needs SolidCraft 0.53.0 or newer (tested on 0.68.0).
+
+- **Center distance: fill from a picked gear.** Two optional fields first in the calculator, **Gear 1** and **Gear 2**,
+  take a body or face of a gear made by First Gear Maker. The gear's module, teeth, helix angle, pressure angle and
+  profile shift go into its member, and Pair is set: an internal gear becomes gear 2 of an internal pair, a rack fills the
+  rack fields (base height and dedendum), a worm or worm wheel the worm pair (starts, diameter factor). With both picked,
+  a hint says when they differ in module, helix or pressure angle, or have the wrong hands. Bevel gears and other bodies
+  fill nothing and get a hint. Fields you changed keep your values. Scripts and MCP may pass
+  `"gear_1": [{"type": "body", "name": ...}]` to fill the keys they leave out; without a pick nothing changes (doc/08,
+  doc/09). No new permission.
+
 ## 0.3.0
 
 Needs SolidCraft 0.53.0 or newer (tested on 0.68.0).

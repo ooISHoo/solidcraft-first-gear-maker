@@ -41,7 +41,7 @@ All of them are in the **Gears** dropdown in the Plugins group of the Model tab,
 | `worm` | Worm | Axial module, starts, diameter factor, length, hand | No (job) |
 | `worm-wheel` | Worm wheel | As the worm, plus teeth and face width | No (job) |
 | `edit-gear` | Nothing: opens the dialog of the selected gear | None | (no fields) |
-| `center-distance` | Nothing: a calculator | Pair (external, internal, pinion and rack, worm and wheel), module, teeth, helix angle, pressure angle, profile shifts | (read only) |
+| `center-distance` | Nothing: a calculator | Gear 1 and Gear 2 (optional: pick gears to fill in their values), pair (external, internal, pinion and rack, worm and wheel), module, teeth, helix angle, pressure angle, profile shifts | (read only) |
 
 ![Gears that can be generated](doc/images/gears.png)
 
@@ -63,6 +63,7 @@ one until it restarts).
 | 0.50.0 or newer | 0.1.1 | 0.50.0 |
 | 0.53.0 or newer | 0.2.0 | 0.53.0 |
 | 0.53.0 or newer | 0.3.0 | 0.68.0 |
+| 0.53.0 or newer | 0.3.1 | 0.68.0 |
 
 ## Using it
 
@@ -145,7 +146,11 @@ turns, direction or axis), are replaced by the edit. Other changes to its featur
 
 To mesh two gears, put the second one at the centre distance: the **center-distance** entry computes it, including the
 working centre distance with profile shift and, for a rack, the pinion's axis height above the rack. Its results appear in
-the dialog as you type; Run shows the full result, which can be copied. See [doc/09](doc/09-center-distance.md).
+the dialog as you type; Run shows the full result, which can be copied. To skip typing a gear's numbers, click the gear
+in **Gear 1** or **Gear 2** (optional, first in the dialog): any gear made by First Gear Maker except a bevel gear fills
+in its module, teeth, helix and pressure angle, profile shift and the pair (an internal gear becomes gear 2, a rack fills
+the rack fields, a worm or worm wheel the worm pair), and a hint says when two picked gears don't match. Fields you
+changed keep your values. See [doc/09](doc/09-center-distance.md).
 
 ![Placing a spur gear on a boss by picking the rim of the boss](doc/images/placement-on-boss.jpg)
 

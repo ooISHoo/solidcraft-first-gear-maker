@@ -218,7 +218,7 @@ Parameter names, defaults and ranges are taken from `first-gear-maker/plugin.jso
 | `first-gear-maker.bevel` | Straight bevel gear (job) | `module` at the large end (2), `teeth` (20, 6 to 200), `mate_teeth` (20, 6 to 400), `shaft_angle` (90, 30 to 150), `width` (0 = auto), `back_thickness` (0 = auto), `bore` (5), `keyway`; details `pressure_angle`, `backlash`, `addendum`, `dedendum` |
 | `first-gear-maker.worm` | Worm (job) | `module` axial (2), `starts` (1, 1 to 8), `diameter_factor` (10, 4 to 40), `length` (40, 0.5 to 5000), `hand`, `bore` (0); details `pressure_angle` axial (20, 10 to 30), `backlash` axial (0, 0 to 5) |
 | `first-gear-maker.worm-wheel` | Worm wheel (job) | `module` axial (2), `starts` (1), `diameter_factor` (10), `teeth` (30, 8 to 200), `width` (12), `hand`, `bore` (5), `keyway`; details `pressure_angle` axial, `backlash` axial |
-| `first-gear-maker.center-distance` | Center distance of a pair (read entry, no body) | `pair` (`external` / `internal` / `rack` / `worm`), `module` (2), `teeth_1` (20, 4 to 200), `teeth_2` (40, 4 to 400), `helix_angle` (0), `pressure_angle` (20), `profile_shift_1`, `profile_shift_2` (0), `starts` (1), `diameter_factor` (10), `rack_base_height` (5), `rack_dedendum` (1.25); see [09](09-center-distance.md). No placement fields, no `preset` |
+| `first-gear-maker.center-distance` | Center distance of a pair (read entry, no body) | `gear_1`, `gear_2` (optional picks, see below), `pair` (`external` / `internal` / `rack` / `worm`), `module` (2), `teeth_1` (20, 4 to 200), `teeth_2` (40, 4 to 400), `helix_angle` (0), `pressure_angle` (20), `profile_shift_1`, `profile_shift_2` (0), `starts` (1), `diameter_factor` (10), `rack_base_height` (5), `rack_dedendum` (1.25); see [09](09-center-distance.md). No placement fields, no `preset` |
 
 "Job" marks the entries declared `"job": true` in the manifest: they have no Preview in the dialog, and in the app they
 took from a few seconds to ten-odd seconds. They are called the same way. For the formulas behind each gear see
@@ -241,6 +241,21 @@ returned `{"result": {"pair": "external", "module": 2.0, "center_distance": 63.8
 empty. The pairs (`external`, `internal`, `rack`, `worm`), every input and output, and the rack pair's
 `pinion_axis_height` are described in [09](09-center-distance.md). There is no pre-fill from the last gear: pass the
 numbers, which every gear entry's result returns.
+
+Or let a gear in the design give them: `gear_1` and `gear_2` are optional selection fields that take one body or face of
+a gear made by First Gear Maker each, as SolidCraft's selection references, for example
+
+```json
+{"gear_1": [{"type": "body", "name": "Herringbone Gear m2 z10"}], "teeth_2": 30}
+```
+
+The dialog hook, which `plugin.run` and the MCP tool call once before the entry, reads that gear's record and fills the
+keys left out: module, helix angle, pressure angle, teeth and profile shift of its member, and `pair` (an internal gear
+becomes gear 2, a rack fills `rack_base_height` and `rack_dedendum`, a worm or worm wheel `starts` and
+`diameter_factor`). Keys passed are kept. The case `center-pick-herringbone` (that call on a design with that herringbone
+gear, helix angle 30 deg) returned the external pair m 2, 10 / 30 teeth: `center_distance` 46.188 (through `plugin test`, which runs the hook as `plugin.run` does). A pick
+of anything else, or of a bevel gear, fills nothing; the hook's hints are not part of the result, so check `module`,
+`pair` and the pitch diameters in it. Without `gear_1` and `gear_2` the hook reads nothing and the call works as before.
 ## 6. Read the result
 
 Every entry returns:

@@ -1,11 +1,18 @@
 //! The center distance calculator (entry `center-distance`, a `read` entry): the centre distance
-//! of a gear pair from its numbers. It reads no geometry and makes no host call.
+//! of a gear pair from its numbers. The entry reads no geometry and makes no host call.
 //!
 //! [`calculate`] is the one calculation. The entry returns its result, and the dialog hook
 //! ([`dialog_patch`]) writes the same numbers, as text, into the dialog's result rows, so the two
 //! cannot disagree. Formulas: doc/09-center-distance.md.
+//!
+//! The optional fields Gear 1 and Gear 2 take a gear made by this plugin: the hook
+//! ([`dialog_hook`]) reads its record and fills that member's values in (doc/09, "Filling from a
+//! picked gear"). The calculation itself ignores the picks.
 
-use crate::gears::Fail;
+use crate::edit::{self, Picked};
+use crate::gears::{Fail, Host};
+use crate::last;
+use crate::presets::{self, Preset};
 use serde_json::{json, Map, Value};
 use std::f64::consts::PI;
 
@@ -312,4 +319,275 @@ pub fn dialog_patch(values: &Value) -> Value {
         }
     }
     Value::Object(out)
+}
+
+// -------------------------------------------------------------------------------------------------
+// Filling from a picked gear
+
+/// The two optional pick fields (bodies or faces), first in the dialog.
+pub const PICKS: [&str; 2] = ["gear_1", "gear_2"];
+
+/// What a picked gear is to the calculator.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Kind {
+    /// Spur, helical or herringbone.
+    External,
+    Internal,
+    Rack,
+    Worm,
+    WormWheel,
+}
+
+/// A picked gear, with the values the calculator can use.
+struct Gear {
+    /// The pick field it came from.
+    field: &'static str,
+    kind: Kind,
+    /// "the helical gear \"Helical Gear\"", for the hints.
+    name: String,
+    /// The values it gives under the calculator's names, whatever member it becomes: `module`,
+    /// `helix_angle`, `pressure_angle`, `hand`, and per kind `teeth`, `profile_shift`,
+    /// `rack_base_height`, `rack_dedendum`, `starts`, `diameter_factor`.
+    values: Map<String, Value>,
+}
+
+impl Gear {
+    fn get(&self, key: &str) -> Option<&Value> {
+        self.values.get(key)
+    }
+    fn num(&self, key: &str) -> Option<f64> {
+        self.get(key).and_then(Value::as_f64)
+    }
+}
+
+/// The gear a record describes. The record keeps the parameters as the entry received them
+/// (SolidCraft fills a left-out key with the schema default first); a key it lacks anyway takes
+/// that entry's schema default. `Err` for a bevel gear.
+fn gear_of(field: &'static str, record: &Value) -> Result<Gear, String> {
+    let entry = record["entry"].as_str().unwrap_or("");
+    let props = last::properties(entry).unwrap_or_default();
+    let params = &record["params"];
+    let get = |key: &str| -> Value {
+        match params.get(key) {
+            Some(v) if !v.is_null() => v.clone(),
+            _ => props.get(key).and_then(|p| p.get("default")).cloned().unwrap_or(Value::Null),
+        }
+    };
+    let what = match entry {
+        "worm-wheel" => "worm wheel".to_owned(),
+        "rack" | "worm" => entry.to_owned(),
+        other => format!("{other} gear"),
+    };
+    let name = match record["label"].as_str().filter(|l| !l.is_empty()) {
+        Some(label) => format!("the {what} \"{label}\""),
+        None => format!("the {what}"),
+    };
+    let mut values = Map::new();
+    values.insert("module".into(), get("module"));
+    values.insert("pressure_angle".into(), get("pressure_angle"));
+    values.insert("hand".into(), get("hand"));
+    let mut helix = |twisted: bool| {
+        values.insert("helix_angle".into(), if twisted { get("helix_angle") } else { json!(0) });
+    };
+    let kind = match entry {
+        "spur" | "helical" | "herringbone" => {
+            helix(entry != "spur");
+            Kind::External
+        }
+        "internal" => {
+            // A straight ring gear has no helix, whatever the record holds for it.
+            helix(get("tooth_style") != "straight");
+            Kind::Internal
+        }
+        "rack" => {
+            helix(true);
+            values.insert("rack_base_height".into(), get("base_height"));
+            // A recommended preset builds the rack with its own dedendum.
+            let preset = Preset::read(params.get(presets::FIELD)).unwrap_or(Preset::Custom);
+            let module = get("module").as_f64().unwrap_or(2.0);
+            let dedendum = presets::recommended(preset, module).map_or_else(|| get("dedendum"), |r| json!(r.dedendum));
+            values.insert("rack_dedendum".into(), dedendum);
+            Kind::Rack
+        }
+        "worm" => Kind::Worm,
+        "worm-wheel" => Kind::WormWheel,
+        _ => return Err(format!("{name} has no center distance (the axes of a bevel pair meet): nothing was filled in")),
+    };
+    if matches!(kind, Kind::External | Kind::Internal | Kind::WormWheel) {
+        values.insert("teeth".into(), get("teeth"));
+    }
+    if matches!(kind, Kind::External | Kind::Internal) {
+        values.insert("profile_shift".into(), get("profile_shift"));
+    }
+    if matches!(kind, Kind::Worm | Kind::WormWheel) {
+        values.insert("starts".into(), get("starts"));
+        values.insert("diameter_factor".into(), get("diameter_factor"));
+    }
+    Ok(Gear { field, kind, name, values })
+}
+
+/// The pair two picked gears make (either may be absent): the pair, gear 1 and gear 2. For a rack
+/// pair, gear 2 is the rack; for a worm pair, gear 1 is the worm. `None` if they can't mesh in any
+/// pair the calculator has.
+fn pair_of<'g>(a: Option<&'g Gear>, b: Option<&'g Gear>) -> Option<(&'static str, Option<&'g Gear>, Option<&'g Gear>)> {
+    use Kind::*;
+    Some(match (a.map(|g| g.kind), b.map(|g| g.kind)) {
+        (Some(External) | None, Some(External) | None) => ("external", a, b),
+        // The ring gear is gear 2 whichever field it was picked into.
+        (Some(Internal), Some(External) | None) => ("internal", b, a),
+        (Some(External) | None, Some(Internal)) => ("internal", a, b),
+        (Some(Rack), Some(External) | None) => ("rack", b, a),
+        (Some(External) | None, Some(Rack)) => ("rack", a, b),
+        (Some(Worm), Some(WormWheel) | None) => ("worm", a, b),
+        (Some(WormWheel), Some(Worm)) => ("worm", b, a),
+        (Some(WormWheel), None) => ("worm", None, a),
+        (None, Some(Worm)) => ("worm", b, None),
+        (None, Some(WormWheel)) => ("worm", None, b),
+        _ => return None,
+    })
+}
+
+/// What a pair fills in (calculator key -> value), and the notes about a mismatch.
+fn fills(pair: &'static str, one: Option<&Gear>, two: Option<&Gear>) -> (Map<String, Value>, Vec<String>) {
+    let mut out = Map::new();
+    out.insert("pair".into(), json!(pair));
+    // Shared values: from gear 1 when it is there, else from gear 2.
+    let shared: &[&str] = if pair == "worm" { &["module"] } else { &["module", "helix_angle", "pressure_angle"] };
+    for key in shared {
+        if let Some(v) = [one, two].into_iter().flatten().find_map(|g| g.get(key)) {
+            out.insert((*key).into(), v.clone());
+        }
+    }
+    let mut copy = |g: Option<&Gear>, from: &str, to: &str| {
+        if let Some(v) = g.and_then(|g| g.get(from)) {
+            out.insert(to.into(), v.clone());
+        }
+    };
+    match pair {
+        "external" | "internal" => {
+            copy(one, "teeth", "teeth_1");
+            copy(one, "profile_shift", "profile_shift_1");
+            copy(two, "teeth", "teeth_2");
+            copy(two, "profile_shift", "profile_shift_2");
+        }
+        "rack" => {
+            copy(one, "teeth", "teeth_1");
+            copy(one, "profile_shift", "profile_shift_1");
+            copy(two, "rack_base_height", "rack_base_height");
+            copy(two, "rack_dedendum", "rack_dedendum");
+        }
+        _ => {
+            copy(two, "teeth", "teeth_2");
+            // The worm's starts and diameter factor; a wheel alone has them too.
+            copy(one.or(two), "starts", "starts");
+            copy(one.or(two), "diameter_factor", "diameter_factor");
+        }
+    }
+    let mut notes = Vec::new();
+    if let (Some(g1), Some(g2)) = (one, two) {
+        let differ = |key: &str| matches!((g1.num(key), g2.num(key)), (Some(x), Some(y)) if (x - y).abs() > 1e-9);
+        let keys: &[(&str, &str)] = if pair == "worm" {
+            &[("module", "module"), ("pressure_angle", "pressure angle"), ("starts", "starts"), ("diameter_factor", "diameter factor")]
+        } else {
+            &[("module", "module"), ("helix_angle", "helix angle"), ("pressure_angle", "pressure angle")]
+        };
+        let what: Vec<&str> = keys.iter().filter(|(key, _)| differ(key)).map(|(_, words)| *words).collect();
+        if !what.is_empty() {
+            notes.push(format!("The two gears differ in {}, so they don't mesh; gear 1's values were used", what.join(", ")));
+        }
+        let helical = g1.num("helix_angle").is_some_and(|b| b > 0.0) && g2.num("helix_angle").is_some_and(|b| b > 0.0);
+        let same_hand = g1.get("hand") == g2.get("hand");
+        match pair {
+            "external" if helical && same_hand => notes.push("Both gears have the same hand: an external helical pair needs opposite hands".into()),
+            "internal" if helical && !same_hand => notes.push("The hands differ: a pinion and its ring gear need the same hand".into()),
+            "worm" if !same_hand => notes.push("The hands differ: a worm and its wheel need the same hand".into()),
+            _ => {}
+        }
+    }
+    (out, notes)
+}
+
+fn capitalise(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+}
+
+/// The calculator's hook as SolidCraft calls it: [`dialog_patch`], and for a gear picked in Gear 1
+/// or Gear 2, that gear's values as `value` patches, with hints on the pick fields. Without a pick
+/// nothing is read and the reply is exactly [`dialog_patch`]'s.
+///
+/// The app never puts a hook `value` into a field the user edited, nor into a key a script passed.
+/// The result rows are worked out from the values as the dialog will show them ([`last::view`]: a
+/// received value that is no longer the field's schema default counts as edited).
+pub fn dialog_hook<H: Host>(host: &mut H, values: &Value) -> Value {
+    let picks: Vec<(&'static str, &Value)> =
+        PICKS.iter().filter_map(|f| values.get(*f).and_then(Value::as_array).and_then(|a| a.first()).map(|item| (*f, item))).collect();
+    if picks.is_empty() {
+        return dialog_patch(values);
+    }
+    let mut hints: Vec<(&'static str, String)> = Vec::new();
+    let items: Vec<&Value> = picks.iter().map(|(_, item)| *item).collect();
+    let found = edit::picked(host, &items).unwrap_or_else(|_| items.iter().map(|_| Picked::Unreadable("the design could not be read".into())).collect());
+    let mut gears: Vec<Gear> = Vec::new();
+    for ((field, _), found) in picks.iter().zip(found) {
+        match found {
+            Picked::Gear { record, .. } => match gear_of(field, &record) {
+                Ok(gear) => gears.push(gear),
+                Err(why) => hints.push((field, capitalise(&why))),
+            },
+            Picked::NotAGear => hints.push((field, "Not a gear made by First Gear Maker: nothing was filled in".into())),
+            Picked::Unreadable(why) => hints.push((field, format!("Nothing was filled in: {why}"))),
+        }
+    }
+    let by = |f: &str| gears.iter().find(|g| g.field == f);
+    let (a, mut b) = (by(PICKS[0]), by(PICKS[1]));
+    let mut paired = if gears.is_empty() { None } else { pair_of(a, b) };
+    if let (None, Some(g), true) = (paired, b, a.is_some()) {
+        hints.push((g.field, format!("{} can't mesh with gear 1 in any pair this calculator has: only gear 1 was used", capitalise(&g.name))));
+        b = None;
+        paired = pair_of(a, b);
+    }
+    let props = last::properties(ENTRY).unwrap_or_default();
+    let mut fill = Map::new();
+    if let Some((pair, one, two)) = paired {
+        let (wanted, notes) = fills(pair, one, two);
+        let mut left_out = Vec::new();
+        for (key, v) in wanted {
+            // An integer field takes 25, not 25.0.
+            let v = match (props.get(&key).and_then(|p| p["type"].as_str()), v.as_f64()) {
+                (Some("integer"), Some(x)) if x.fract() == 0.0 && x >= 0.0 => json!(x as u64),
+                _ => v,
+            };
+            if props.get(&key).is_some_and(|p| last::fits(p, &v)) {
+                fill.insert(key, v);
+            } else {
+                left_out.push(key);
+            }
+        }
+        for g in [a, b].into_iter().flatten() {
+            hints.push((g.field, format!("Filled in from {}", g.name)));
+        }
+        let last_field = b.or(a).map_or(PICKS[0], |g| g.field);
+        if !left_out.is_empty() {
+            hints.push((last_field, format!("Outside this calculator's range, so not filled in: {}", left_out.join(", "))));
+        }
+        hints.extend(notes.into_iter().map(|note| (last_field, note)));
+    }
+    let mut reply = dialog_patch(&last::view(ENTRY, values, &fill));
+    for (key, v) in fill {
+        reply[key.as_str()] = json!({"value": v});
+    }
+    for field in PICKS {
+        let text = hints.iter().filter(|(f, _)| *f == field).map(|(_, t)| t.as_str()).collect::<Vec<_>>().join(". ");
+        if text.is_empty() {
+            continue;
+        }
+        // A hint is at most 1024 bytes of printable text.
+        let mut text: String = text.chars().filter(|c| !c.is_control()).collect();
+        while text.len() > 1000 {
+            text.pop();
+        }
+        reply[field] = json!({"hint": text});
+    }
+    reply
 }

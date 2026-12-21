@@ -158,6 +158,12 @@ impl Design {
         Ok(Design(host.run("document.inspect", &json!({"timeline": "summary", "bodies": true}))?))
     }
 
+    /// Only the bodies, each with the feature that made it (nothing measured): enough to find the
+    /// gear a picked body or face belongs to.
+    fn read_bodies<H: Host>(host: &mut H) -> Result<Design, Fail> {
+        Ok(Design(host.run("document.inspect", &json!({"timeline": false, "bodies": true}))?))
+    }
+
     fn timeline(&self) -> impl Iterator<Item = &Value> {
         self.0["timeline"].as_array().into_iter().flatten()
     }
@@ -569,15 +575,7 @@ pub fn open<H: Host>(host: &mut H) -> Result<Value, Fail> {
     let design = if on_body { Some(Design::read(host)?) } else { None };
     let mut gears = BTreeSet::new();
     for item in items {
-        let feature = match item["type"].as_str().unwrap_or("") {
-            "feature" => &item["id"],
-            // The feature that made the body, also after a later feature changed it.
-            "body" => &item["feature"]["id"],
-            "profile" => &item["sketch"],
-            "face" | "edge" => design.iter().flat_map(Design::bodies).find(|b| b["name"] == item["body"]).map_or(&Value::Null, |b| &b["feature"]),
-            _ => &Value::Null,
-        };
-        let gear = feature.as_u64().and_then(|id| stored.gear_of(id));
+        let gear = feature_of(item, design.as_ref()).and_then(|id| stored.gear_of(id));
         gears.insert(gear.ok_or_else(|| no(&format!("the selection is not a gear that can be edited ({CAN_BE})")))?);
     }
     if gears.len() > 1 {
@@ -592,6 +590,62 @@ pub fn open<H: Host>(host: &mut H) -> Result<Value, Fail> {
     params[KEEP] = json!(true);
     host.open_form(entry, &params)?;
     Ok(json!({"gear": id, "entry": entry}))
+}
+
+/// The feature behind a selected or picked item: a feature itself, the sketch of a profile, or
+/// the feature that made a body (also after a later feature changed it). A body as
+/// `selection.get` gives it names its feature; a body picked into a field (`{"type": "body",
+/// "name": ...}`), a face and an edge name only the body, which `design` maps to its feature.
+fn feature_of(item: &Value, design: Option<&Design>) -> Option<u64> {
+    let by_name = |name: &Value| design.into_iter().flat_map(Design::bodies).find(|b| b["name"] == *name).map_or(&Value::Null, |b| &b["feature"]);
+    let feature = match item["type"].as_str().unwrap_or("") {
+        "feature" => &item["id"],
+        "body" if item["feature"]["id"].is_u64() => &item["feature"]["id"],
+        "body" => by_name(&item["name"]),
+        "profile" => &item["sketch"],
+        "face" | "edge" => by_name(&item["body"]),
+        _ => &Value::Null,
+    };
+    feature.as_u64()
+}
+
+/// What a pick in the center distance calculator's Gear 1 or Gear 2 field is.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Picked {
+    /// A gear with a record this version reads: its id and record (`entry`, `params`, `label`).
+    Gear { id: u64, record: Value },
+    /// Not part of a gear made by this plugin (or made before records were kept).
+    NotAGear,
+    /// A gear whose record can't be read, and why.
+    Unreadable(String),
+}
+
+/// The gears that picks belong to (bodies or faces, as a selection field sends them). Reads the
+/// plugin's data, and the bodies only for a pick that names no feature. The records are read as
+/// stored, without the checks Edit Gear makes against the design.
+pub fn picked<H: Host>(host: &mut H, picks: &[&Value]) -> Result<Vec<Picked>, Fail> {
+    if picks.is_empty() {
+        return Ok(Vec::new());
+    }
+    let stored = Stored::read(host)?;
+    if stored.is_newer() {
+        return Ok(picks.iter().map(|_| Picked::Unreadable(NEWER.into())).collect());
+    }
+    let by_name = picks.iter().any(|item| item["type"] != "feature" && !item["feature"]["id"].is_u64());
+    let design = if by_name { Some(Design::read_bodies(host)?) } else { None };
+    let found = |item: &Value| {
+        let Some(id) = feature_of(item, design.as_ref()).and_then(|f| stored.gear_of(f)) else { return Picked::NotAGear };
+        let Some(record) = stored.record(id) else { return Picked::NotAGear };
+        let made_by = record["entry"].as_str().unwrap_or("");
+        if record["version"] != RECORD_VERSION {
+            Picked::Unreadable(format!("the data of this gear has version {}, which this version of First Gear Maker can't read", record["version"]))
+        } else if !ENTRIES.contains(&made_by) || !record["params"].is_object() {
+            Picked::Unreadable("the data of this gear is damaged".into())
+        } else {
+            Picked::Gear { id, record: record.clone() }
+        }
+    };
+    Ok(picks.iter().map(|item| found(item)).collect())
 }
 
 // ---------------------------------------------------------------------------------------------

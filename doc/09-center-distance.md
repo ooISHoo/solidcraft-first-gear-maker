@@ -1,7 +1,8 @@
 # 09. Center distance calculator (`center-distance`)
 
 The ninth entry of First Gear Maker. It computes the centre distance of a gear pair from its numbers and shows it as text.
-It reads no geometry, makes no host call and changes nothing in the design.
+The entry reads no geometry, makes no host call and changes nothing in the design; its dialog hook reads the record of a
+gear picked into Gear 1 or Gear 2 to fill its values in (see "Filling from a picked gear").
 
 - Entry `center-distance`, `effect: "read"` (no undo step, no body), not a job, `dialog_hook: true`.
 - In the Gears ribbon group after the eight gears, with the icon `icons/center_distance.svg` (two meshing gears and a
@@ -66,6 +67,7 @@ fit is in the field's `description`.
 
 | Field | Title in the dialog | Default | Range | Shown for |
 |---|---|---|---|---|
+| `gear_1`, `gear_2` | Gear 1, Gear 2 (heading **Pick gears (optional)**; see "Filling from a picked gear") | none | one body or face | all |
 | `pair` | Pair: Two external gears / Pinion in a ring gear / Pinion on a rack / Worm and worm wheel | `external` | external / internal / rack / worm | all |
 | `module` | Module (description: axial module for a worm) | 2 | 0.05 to 100 mm | all |
 | `teeth_1` | Teeth, gear 1 (pinion) | 20 | 4 to 200 | external, internal, rack |
@@ -163,6 +165,84 @@ Rechecked on SolidCraft 0.68.0 in [12](12-remembering-dialog-values.md): the gea
 **Start from** choice whose *Last used* fills them from the user's settings; scripts and MCP leave it out and so are
 unchanged.
 
+## Filling from a picked gear (0.3.1)
+
+Asked for after a herringbone pair was calculated with Helix angle left at 0: with the calculator open, click a gear made
+by this plugin and have one member's values filled in. The blockers of the section above are gone:
+
+- **The values are in the design already.** Since 0.2.0 every gear keeps its record in design storage (Edit Gear reads it,
+  [11](11-reedit-and-origin-recheck.md)): the entry and all its params (module, teeth, helix angle, hand, pressure angle,
+  profile shift, worm starts and diameter factor).
+- **The hook may read them.** The command dialog hook runs as a read entry and may call read commands and `storage.get {}`
+  (SolidCraft `docs/plugins.md`, "Computed fields with an optional dialog hook"; budget 250 ms).
+- **Scripts and MCP stay reproducible.** The fill happens only from a pick the caller passes; without a pick nothing
+  is read and the reply is the same as before, and passed keys always win.
+
+### The fields
+
+Two optional selection fields first in the dialog, under the heading **Pick gears (optional)**: `gear_1` (*Gear 1*) and
+`gear_2` (*Gear 2*), each `{"type": "array", "maxItems": 1, "x-solidcraft-selection": {"version": 1, "accept": ["body",
+"face"]}}`, described "Optional: click a gear made by First Gear Maker to fill in its values". The rest of the inputs
+follow under **Gear pair**. Gear 1 is the dialog's first selection field, so it starts with a gear body or face that is
+selected when the dialog opens (SolidCraft's rule for the first selection field).
+
+What the plugin receives is SolidCraft's selection reference (`docs/plugins.md`, "Selection fields"; the `Sel` enum of
+`crates/engine/src/lib.rs`, serialised with `"type"` as the tag): a body `{"type": "body", "name": "Body1"}`, a face
+`{"type": "face", "body": "Body1", "index": 3, "point": [x, y, z]}`. The dialog sends the picks to the hook in the same
+form (`hook_values` in `crates/ui-egui/src/plugin_menu.rs` builds them with the same `params` as Run). A picked body
+names no feature (unlike `selection.get`, whose body items carry `feature`), so the hook maps the body's name to the
+feature that made it with `document.inspect {"timeline": false, "bodies": true}` (each body as `{name, feature}`,
+nothing measured), and the feature to a gear with the records (`edit::picked`, sharing Edit Gear's look-up).
+
+### What is filled in
+
+The hook (`center::dialog_hook`) replies `value` patches; the result rows are computed from the values as the dialog
+will show them.
+
+| Picked | Pair | Filled in |
+|---|---|---|
+| Spur, helical or herringbone gear | external (with an internal gear: internal; with a rack: rack) | module, helix angle (0 for a spur gear), pressure angle, and teeth and profile shift of the member of its field |
+| Internal gear, in either field | internal; it is gear 2 | module, helix angle (0 for tooth style Straight, whatever the record holds), pressure angle, `teeth_2`, `profile_shift_2` |
+| Rack, in either field | rack; the other gear is the pinion | module, helix angle, pressure angle, `rack_base_height` (its base height), `rack_dedendum` (its dedendum; with a recommended preset the preset's, 1.35 for printing) |
+| Worm, in either field | worm | module, `starts`, `diameter_factor` |
+| Worm wheel, in either field | worm | module, `teeth_2`, and `starts` and `diameter_factor` (the worm's, kept in the wheel's record) unless a worm is picked too |
+| Bevel gear | - | nothing; hint: no center distance (the axes of a bevel pair meet) |
+| Any other body or face | - | nothing; hint: not a gear made by First Gear Maker |
+
+A key a record lacks takes that gear entry's schema default (what SolidCraft filled in when the gear was made). Shared
+values (module, helix and pressure angle) come from gear 1 when both are picked. Each filled value is checked against the
+calculator's field (`last::fits`); one outside it is left out and named in a hint. Hints go under the pick fields:
+"Filled in from the helical gear "..."", and with both picked, on Gear 2:
+
+- the gears differ in module, helix angle or pressure angle (worm pair: module, pressure angle, starts, diameter
+  factor): they don't mesh, gear 1's values were used;
+- an external helical or herringbone pair with the same hand (it needs opposite hands); an internal helical pair or a
+  worm pair with different hands (they need the same hand). A rack's hand is not compared;
+- two gears that make no pair the calculator has (two racks, a rack and a ring gear, a worm and a spur gear, ...): only
+  gear 1 is used.
+
+Data saved by a newer version of the plugin (`is_newer`), a record of another version or a damaged record: a hint, no
+fill.
+
+### Rules and limits
+
+- **A field the user edited is not overwritten** (host rule: a hook `value` never goes into an edited field). The dialog
+  sends an untouched field with its value from before the hook, so the hook works the result rows out as `last::view`
+  does for *Start from*: a received value that is no longer the schema default counts as edited and is kept. A field the
+  user set to exactly its default after a pick is therefore taken for untouched in the rows (the field itself keeps the
+  user's value).
+- **The fill lasts as long as the pick.** The hook replies the values on every run while the pick is there; clearing the
+  pick drops them and the fields go back to their values from before the hook. Any change to the design clears the picks
+  (host rule).
+- **Scripts and MCP.** `plugin.run` and MCP tools call the same hook once: pass `"gear_1": [{"type": "body", "name":
+  "Spur Gear m2 z20"}]` and the keys left out are filled from that gear; keys passed are kept. Without a pick the hook reads
+  nothing.
+- **The calculation ignores the picks.** `calculate` reads only its own keys (tested: the same result with and without
+  `gear_1` and `gear_2`).
+- The record is read as stored, without the full check Edit Gear makes, so a gear whose features were changed by hand
+  may fill stale values.
+- No new permission: `storage.get` and `document.inspect` were already in `runtime.commands` (for Edit Gear).
+
 ## Limits
 
 - No bevel pair: the axes of a bevel pair intersect, so it has no centre distance (its result already gives the cone
@@ -180,6 +260,19 @@ unchanged.
   no-solution message), the hook and the entry agreeing, and the schema defaults matching the code's.
 - Real host (`plugin test`): `center-external-helical`, `center-external-shifted`, `center-internal`, `center-rack`,
   `center-worm` and `error-center-internal`. A read entry leaves the design empty; the cases expect `body_count: 0`.
+- Filling from a picked gear: native tests (`tests/pick.rs`: no pick reads nothing and replies as before; a spur gear,
+  also as a face and as a body that names its feature; a herringbone's helix angle, also its schema default; an internal
+  gear picked into Gear 1 becomes gear 2; straight ring gear helix 0; a rack with the printing preset; worm and wheel;
+  mismatch and hand hints; other bodies, bevel gears and newer data fill nothing; edited values win in the rows; the
+  entry ignores the picks). Real host (`plugin test`, which runs the hook before the entry as `plugin.run` does):
+  `center-pick-herringbone` (the herringbone of `herringbone-with-hole.sc`, m 2, 10 teeth, helix angle left at its
+  default 30, picked as gear 1 with `teeth_2` 30: 46.188 mm, where helix 0 would give 40) and `center-pick-internal` (the ring gear of `internal-with-hole.sc` picked into Gear 1
+  becomes gear 2 of an internal pair with `teeth_1` 10: 6.3851 mm). In the desktop app (SolidCraft 0.68.0, app in
+  Japanese, 2026-12-21): the dialog opens with a "PICK GEARS (OPTIONAL)" section, Gear 1 active. Clicking a herringbone
+  gear (m 1.5, 32 teeth) in the viewport filled module 1.50 mm, 32 teeth and helix angle 30.0 deg, showed the hint
+  `Filled in from the herringbone gear "Herringbone Gear m1.5 z32"` under Gear 1, moved the focus to Gear 2 and updated
+  the rows (62.354 mm with 40 teeth on gear 2, 5:4) at once. Closing the dialog left the design unchanged. Not seen on
+  screen: the mismatch hints with two gears picked.
 - `plugin.run` from the command line returns the result without a `view` key (a gear entry's reply has `"view": {"kind": "fit"}`).
 - The hook's reply itself cannot be observed headlessly: `plugin test` does not show it, and the hook patches `value`, not
   `default`, so it does not change what `plugin.run` receives.

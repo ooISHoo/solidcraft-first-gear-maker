@@ -1,0 +1,30 @@
+{
+  "entry": "center-distance",
+  "design": "herringbone-with-hole.sc",
+  "params": {
+    "gear_1": [
+      {
+        "type": "body",
+        "name": "Herringbone Gear m2 z10"
+      }
+    ],
+    "teeth_2": 30
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pair": "external",
+        "module": 2,
+        "center_distance": 46.188,
+        "standard_center_distance": 46.188,
+        "pitch_diameter_1": 23.094,
+        "ratio": 3,
+        "text": "Center distance 46.188 mm (standard 46.188 mm), ratio 3:1"
+      }
+    },
+    "model": {
+      "body_count": 1
+    },
+    "tolerance": 0.0002
+  }
+}

@@ -9,7 +9,7 @@ import json
 import os
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "first-gear-maker", "plugin.json")
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 DETAIL = "Tooth details"
 PLACE = "Placement"
 LIMIT = 64 * 1024  # bytes
@@ -179,9 +179,16 @@ def output(title, **more):
 # The center distance calculator: a read entry that computes from numbers (src/center.rs).
 # The dialog shows about 26 characters of a field title and 24 of an option title, so titles
 # stay at 24 and 22 at most (doc/09).
+PICK_HINT = "Optional: click a gear made by First Gear Maker to fill in its values"
 CENTER_FIELDS = [
+    # Optional picks; the dialog hook (src/center.rs) fills the member's values from the gear's
+    # record. The calculation ignores them. The first selection field starts with the gear that
+    # is selected when the dialog opens.
+    ("gear_1", selection("Gear 1", PICK_HINT + " (an internal gear goes to gear 2, a rack to the rack fields)", ["body", "face"],
+                         **{"x-solidcraft-section": "Pick gears (optional)"})),
+    ("gear_2", selection("Gear 2", PICK_HINT + " (the mating gear)", ["body", "face"])),
     ("pair", choice("Pair", [("external", "Two external gears"), ("internal", "Pinion in a ring gear"),
-                             ("rack", "Pinion on a rack"), ("worm", "Worm and worm wheel")])),
+                             ("rack", "Pinion on a rack"), ("worm", "Worm and worm wheel")], **{"x-solidcraft-section": "Gear pair"})),
     ("module", ref("module", description="Axial module for a worm")),
     ("teeth_1", ref("teeth", title="Teeth, gear 1 (pinion)", **when_pair("external", "internal", "rack"))),
     ("teeth_2", ref("teeth", default=40, maximum=400, title="Teeth, gear 2", description="Ring gear or worm wheel",

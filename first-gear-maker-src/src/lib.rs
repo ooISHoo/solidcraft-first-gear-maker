@@ -101,8 +101,9 @@ mod guest {
     }
 
     impl exports::craft::plugin::dialog_provider::Guest for Plugin {
-        /// The dialog hook: the patch for the current values. Its only host call reads the values
-        /// used last, with "Start from: Last used" (user storage is read only in a hook).
+        /// The dialog hook: the patch for the current values. Its host calls only read: the values
+        /// used last, with "Start from: Last used" (user storage is read only in a hook), and in the
+        /// calculator, the record of a picked gear (`storage.get`, `document.inspect`).
         fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
             let values: Value = serde_json::from_str(&values).unwrap_or(Value::Null);
             let mut host = WasmHost { error: None };

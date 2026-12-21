@@ -48,13 +48,17 @@ pub trait Host {
     }
 }
 
-/// The dialog hook of every entry that has one: the calculator's result rows, or the gear
-/// entries' presets, what editing a gear hides and, with "Start from: Last used", the values used
+/// The dialog hook of every entry that has one: the calculator's result rows (and the values of a
+/// gear picked into it, [`center::dialog_hook`]), or the gear entries' presets, what editing a gear hides and, with "Start from: Last used", the values used
 /// last. This is the hook as SolidCraft calls it; [`dialog`] is the same without saved values.
 ///
 /// The settings are read only while `start_from` is `last` and no gear is edited. Scripts and MCP
 /// get `defaults` for a key they leave out, so they never read anything (doc/08).
 pub fn dialog_hook<H: Host>(host: &mut H, entry: &str, values: &Value) -> Value {
+    if entry == center::ENTRY {
+        // Reads the design only for a gear picked in Gear 1 or Gear 2.
+        return center::dialog_hook(host, values);
+    }
     let wanted = ENTRIES.contains(&entry) && !edited(values) && values.get(last::FIELD).and_then(Value::as_str) == Some(last::LAST);
     let saved = if wanted {
         // Unreadable or damaged settings are ignored: the dialog keeps its defaults.
